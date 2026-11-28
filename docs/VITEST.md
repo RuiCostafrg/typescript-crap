@@ -134,6 +134,31 @@ publishes `native.json`. For this fixture, set `FIXTURE_PARTIAL=1` on the import
 command in a fresh run directory to see the merged percentage gate fail. For
 your project, use your own suite-wide thresholds and source patterns.
 
+### Vitest on separate runners
+
+The [matrix workflow](https://github.com/RuiCostafrg/typescript-crap/blob/main/.github/workflows/vitest-shards.yml)
+uses the same workspace fixture. Two Ubuntu jobs check out the same commit,
+install the locked dependencies, and each upload a coverage blob and a manifest.
+A fresh job checks out that commit, downloads the artifacts from the current
+workflow run, and checks that both expected shard IDs, source hashes, and blob
+digests match before running `vitest run --merge-reports`. Vitest applies the
+configured percentages to the merged result. The importer then publishes native
+coverage for `ts-crap --require-coverage`.
+
+To adapt the example, copy the workflow and its
+[collection and merge script](../examples/ci/vitest-shards.mjs). Replace the
+repository and actor check with your trusted contributor policy. Point both jobs
+at your Vitest workspace and update the config path and source globs for that
+workspace. Keep the fixture's `VITEST_COVERAGE_SHARD` switch so Vitest applies
+your usual thresholds during the merge. The workflow uses the repository's
+coverage helper scripts and a source-built scanner. You can use the matching
+released helpers and scanner instead. Keep the same runner OS and absolute
+project path in each job because Vitest's blob reports record absolute paths.
+
+Use this flow with trusted contributors. The manifest detects mixed revisions,
+changed source, and incomplete or mismatched artifacts. Coverage still comes
+from the shard jobs and depends on the integrity of the test code and runners.
+
 ## GitHub Actions
 
 ```yaml

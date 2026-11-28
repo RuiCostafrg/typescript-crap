@@ -1,0 +1,86 @@
+name: Sharded Vitest coverage
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/vitest-shards.yml'
+      - 'examples/ci/vitest-shards.mjs'
+      - 'scripts/coverage-publish.mjs'
+      - 'scripts/coverage-snapshot.mjs'
+      - 'scripts/import-coverage.mjs'
+      - 'scripts/strict-json.mjs'
+      - 'tests/fixtures/frameworks/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  FIXTURE: tests/fixtures/frameworks
+jobs:
+  vitest-shard:
+    # The test code and its coverage artifacts are trusted inputs for this example.
+    if: >-
+      github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund --prefix "$FIXTURE"
+      - name: Collect one Vitest coverage blob
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node examples/ci/vitest-shards.mjs collect "$FIXTURE" "$SHARD" \
+            "$RUNNER_TEMP/vitest-shard-$SHARD"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-shard-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/vitest-shard-${{ matrix.shard }}/blob.json
+            ${{ runner.temp }}/vitest-shard-${{ matrix.shard }}/manifest.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+  vitest-merge:
+    needs: vitest-shard
+    # Vitest coverage blobs carry absolute paths. Reuse the runner image and
+    # checkout layout from the matrix so each path resolves in this checkout.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+      - run: npm ci --ignore-scripts --no-audit --no-fund --prefix "$FIXTURE"
+      - run: cargo build --locked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-shard-*
+          path: ${{ runner.temp }}/vitest-artifacts
+      - name: Validate and merge shard coverage, then enforce the CRAP gate
+        run: |
+          run_dir=$(mktemp -d "$RUNNER_TEMP/vitest-merge.XXXXXX")
+          node scripts/import-coverage.mjs --root "$FIXTURE" --format istanbul \
+            --input "$run_dir/merged/coverage/coverage-final.json" --output "$run_dir/native.json" -- \
+            node "$GITHUB_WORKSPACE/examples/ci/vitest-shards.mjs" merge "$GITHUB_WORKSPACE/$FIXTURE" \
+            "$RUNNER_TEMP/vitest-artifacts" "$run_dir/merged"
+          target/debug/ts-crap --root "$FIXTURE" --coverage "$run_dir/native.json" \
+            --include 'packages/*/src/**/*.{ts,tsx}' --include 'packages/ui/coverage-gaps/*.tsx' \
+            --threshold 4 --require-coverage

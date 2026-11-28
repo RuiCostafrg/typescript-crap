@@ -131,11 +131,12 @@ jobs:
           PREFER_STATIC: ${{ matrix.prefer-static || false }}
         run: |
           version=2.2.1
+          identity="https://github.com/RuiCostafrg/typescript-crap/.github/workflows/release.yml@refs/tags/v$version"
           installer_dir=$(mktemp -d "$RUNNER_TEMP/ts-crap-installer.XXXXXX")
           curl --proto '=https' --tlsv1.2 -LsSf -o "$installer_dir/ts-crap-installer.sh" \
             "https://github.com/RuiCostafrg/typescript-crap/releases/download/v$version/ts-crap-installer.sh"
           gh attestation verify "$installer_dir/ts-crap-installer.sh" --repo RuiCostafrg/typescript-crap \
-            --signer-workflow RuiCostafrg/typescript-crap/.github/workflows/release.yml \
+            --cert-identity "$identity" \
             --source-ref "refs/tags/v$version" --deny-self-hosted-runners
           if [[ "$PREFER_STATIC" == true ]]; then
             python3 scripts/prefer-static-linux-installer.py "$installer_dir/ts-crap-installer.sh"
@@ -152,7 +153,7 @@ jobs:
           gh release download "v$version" --repo RuiCostafrg/typescript-crap \
             --pattern "ts-crap-$EXPECTED.tar.xz" --dir "$expected_dir"
           gh attestation verify "$expected_dir/ts-crap-$EXPECTED.tar.xz" --repo RuiCostafrg/typescript-crap \
-            --signer-workflow RuiCostafrg/typescript-crap/.github/workflows/release.yml \
+            --cert-identity "$identity" \
             --source-ref "refs/tags/v$version" --deny-self-hosted-runners
           tar -xf "$expected_dir/ts-crap-$EXPECTED.tar.xz" -C "$expected_dir"
           cmp "$expected_dir/ts-crap-$EXPECTED/ts-crap" "$install_dir/ts-crap"
@@ -184,6 +185,7 @@ jobs:
           PREFER_STATIC: ${{ matrix.prefer-static }}
         run: |
           version=2.2.1
+          identity="https://github.com/RuiCostafrg/typescript-crap/.github/workflows/release.yml@refs/tags/v$version"
           case "$RUNNER_ARCH" in
             X64) expected=x86_64-unknown-linux-musl ;;
             ARM64) expected=aarch64-unknown-linux-musl ;;
@@ -196,7 +198,7 @@ jobs:
             --pattern "ts-crap-$expected.tar.xz" --dir "$work/expected"
           for asset in "$work/installer/ts-crap-installer.sh" "$work/expected/ts-crap-$expected.tar.xz"; do
             gh attestation verify "$asset" --repo RuiCostafrg/typescript-crap \
-              --signer-workflow RuiCostafrg/typescript-crap/.github/workflows/release.yml \
+              --cert-identity "$identity" \
               --source-ref "refs/tags/v$version" --deny-self-hosted-runners
           done
           if [[ "$PREFER_STATIC" == true ]]; then
@@ -257,8 +259,9 @@ jobs:
               --pattern "ts-crap-$TARGET.*" --pattern ts-crap.rb --dir "live-assets/$release"
           done
           cmp "$RUNNER_TEMP/live-formula.rb" "live-assets/$version/ts-crap.rb"
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$version"
           gh attestation verify "live-assets/$version/ts-crap.rb" --repo "$GITHUB_REPOSITORY" \
-            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --cert-identity "$identity" \
             --source-ref "refs/tags/v$version" --deny-self-hosted-runners
           python3 scripts/verify-live-homebrew.py --assets "live-assets/$version" --version "$version" \
             --previous-assets live-assets/0.3.0 --previous-version 0.3.0 --target "$TARGET"

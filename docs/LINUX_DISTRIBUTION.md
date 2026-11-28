@@ -88,9 +88,10 @@ version without `v` and verify both downloaded files:
 
 ```sh
 version=X.Y.Z
+identity="https://github.com/RuiCostafrg/typescript-crap/.github/workflows/release.yml@refs/tags/v$version"
 for asset in "$package" "$package.sha256"; do
   gh attestation verify "$asset" --repo RuiCostafrg/typescript-crap \
-    --signer-workflow RuiCostafrg/typescript-crap/.github/workflows/release.yml \
+    --cert-identity "$identity" \
     --source-ref "refs/tags/v$version" --deny-self-hosted-runners
 done
 ```

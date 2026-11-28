@@ -75,13 +75,15 @@ cannot enable or verify them.
 For releases published by the hardened workflow, use:
 
 ```sh
+version=VERSION
+identity="https://github.com/RuiCostafrg/typescript-crap/.github/workflows/release.yml@refs/tags/v$version"
 gh attestation verify ./ts-crap-aarch64-apple-darwin.tar.xz \
   --repo RuiCostafrg/typescript-crap \
-  --signer-workflow RuiCostafrg/typescript-crap/.github/workflows/release.yml \
-  --source-ref refs/tags/vVERSION --deny-self-hosted-runners
+  --cert-identity "$identity" \
+  --source-ref "refs/tags/v$version" --deny-self-hosted-runners
 ```
 
-Replace the platform archive and vVERSION with the desired release. For a Unix
+Replace the platform archive and `VERSION` with the desired release. For a Unix
 shell install, download the pinned `ts-crap-installer.sh` and verify it with the
 same command before running it. The installer checks the chosen archive against
 the embedded SHA-256 when `sha256sum` is available. Require that command before

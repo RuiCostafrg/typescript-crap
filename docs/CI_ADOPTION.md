@@ -28,6 +28,11 @@ gate on the combined report before importing it. See the runnable
 [Vitest](VITEST.md#multi-project-and-sharded-coverage) and
 [Jest](JEST.md#multi-project-and-sharded-coverage) recipes.
 
+The [Vitest matrix workflow](https://github.com/RuiCostafrg/typescript-crap/blob/main/.github/workflows/vitest-shards.yml)
+runs shards on separate GitHub-hosted runners and merges their coverage in a
+fresh job. See [Vitest on separate runners](VITEST.md#vitest-on-separate-runners)
+for checkout and artifact requirements.
+
 ## Establish the reviewed baseline
 
 Install the CLI using a documented release installer or checksum-verified archive,

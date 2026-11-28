@@ -59,13 +59,14 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$VERSION"
           assets_dir=$(mktemp -d "$RUNNER_TEMP/ts-crap-published.XXXXXX")
           echo "path=$assets_dir" >> "$GITHUB_OUTPUT"
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" \
             --pattern "ts-crap-$TARGET.*" --pattern 'ts-crap-coverage-helpers.zip*' --dir "$assets_dir"
           for asset in "$assets_dir"/*; do
             gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" \
-              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --cert-identity "$identity" \
               --source-ref "refs/tags/v$VERSION" --deny-self-hosted-runners
           done
       - name: Verify installed tools in a separate clean project
@@ -136,10 +137,11 @@ jobs:
             eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
           fi
           for version in "$PREVIOUS" "$VERSION"; do
+            identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$version"
             gh release download "v$version" --repo "$GITHUB_REPOSITORY" \
               --pattern "ts-crap-$TARGET.*" --pattern ts-crap.rb --dir "assets/$version"
             gh attestation verify "assets/$version/ts-crap.rb" --repo "$GITHUB_REPOSITORY" \
-              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --cert-identity "$identity" \
               --source-ref "refs/tags/v$version" --deny-self-hosted-runners
           done
           python3 scripts/verify-live-homebrew.py --assets "assets/$VERSION" --version "$VERSION" \
@@ -172,12 +174,13 @@ jobs:
           ARCHITECTURE: ${{ matrix.architecture }}
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/tags/v$VERSION"
           package=$(python3 -c 'import runpy,sys; print(runpy.run_path("scripts/linux-packages.py")["package_name"](*sys.argv[1:]))' "$VERSION" "$ARCHITECTURE")
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" \
             --pattern "ts-crap-$TARGET.tar.xz*" --pattern "$package*" --dir linux-assets
           for asset in linux-assets/*; do
             gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" \
-              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --cert-identity "$identity" \
               --source-ref "refs/tags/v$VERSION" --deny-self-hosted-runners
           done
           python3 scripts/verify-linux-distribution.py --assets linux-assets --target "$TARGET" --version "$VERSION" --report linux-report.json

@@ -27,10 +27,11 @@ A report is rejected (exit 2) unless:
   unmutated tests passed.
 - Every mutant has a unique SHA-256 `id`, a one-based location whose byte
   offsets are ordered, and a file inside the project root.
-- The `summary` agrees with the mutant entries: per-outcome counts and total,
-  the score denominator (`killed + survived + no_coverage`), Oximut's own
-  score, and `complete` implies no inconclusive mutants. A truncated or edited
-  mutant list cannot pass as the run's evidence.
+- The `summary` agrees with the mutant entries, including the counts, score
+  denominator, score, and completeness. Stable Oximut reports include
+  `detected` (`killed + timeout`) and count that value in the denominator with
+  survivors and unreached mutants. Older reports without `detected` use only
+  kills, survivors, and unreached mutants in the denominator.
 
 Consumed fields are named exactly; Serde rejects a duplicate of any consumed
 field. Unknown fields are ignored, as Oximut asks consumers to do.
@@ -124,15 +125,16 @@ threshold, of complexity, and of the CRAP score:
   counts these functions explicitly.
 - **Functions whose every mutant is inconclusive** (timeout, invalid,
   infrastructure error, resource exhaustion, skipped) are unchanged:
-  inconclusive outcomes count neither for nor against, as in Oximut's own
-  score (`evidence: "inconclusive"`). An incomplete run (`run_complete: false`) is labelled in reports; cleanup
-  failures can also make a run incomplete without inconclusive mutants.
+  inconclusive outcomes count neither for nor against the per-function
+  estimate (`evidence: "inconclusive"`). `run_complete` reflects the producer's
+  run-level rules. Stable Oximut can complete a run that contains timeouts.
 
 ### Informational estimates, not gate inputs
 
-`kill_ratio` is `killed / (killed + survived + no_coverage)`, Oximut's own
-score definition. `effective_coverage` is `min(coverage, kill_ratio)` — a kill
-is not a line hit, so mutation evidence can only lower the estimate.
+`kill_ratio` is the per-function estimate
+`killed / (killed + survived + no_coverage)`. It excludes timeouts even when
+the producer counts them toward its run-level score. `effective_coverage` is
+`min(coverage, kill_ratio)`, so mutation evidence can only lower the estimate.
 `effective_crap` is the CRAP formula at `effective_coverage`, never below the
 function's real `crap`. **These three fields are informational estimates only
 and do not decide the mutation gate.** They illustrate the rejected coverage-cap alternative without rescoring functions.

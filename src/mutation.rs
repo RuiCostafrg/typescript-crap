@@ -65,9 +65,8 @@ pub struct FunctionMutation {
     pub infrastructure_error: usize,
     pub resource_exhausted: usize,
     pub skipped: usize,
-    /// `killed / (killed + survived + no_coverage)`, Oximut's own score
-    /// definition (acknowledged equivalent mutants excluded); `None` unless
-    /// `evidence` is `Scored`.
+    /// `killed / (killed + survived + no_coverage)`. Timeouts and acknowledged
+    /// equivalent mutants are excluded. `None` unless `evidence` is `Scored`.
     pub kill_ratio: Option<f64>,
     /// `min(coverage, kill_ratio)`: mutation evidence never raises coverage.
     pub effective_coverage: Option<f64>,
@@ -365,6 +364,9 @@ struct Summary {
     resource_exhausted: usize,
     skipped: usize,
     complete: bool,
+    // Stable Oximut reports detect both killed and timed-out mutants.
+    #[serde(default, deserialize_with = "present")]
+    detected: Option<usize>,
     score_denominator: usize,
     score: serde_json::Value,
 }
@@ -455,8 +457,8 @@ impl Counts {
             + self.resource_exhausted
             + self.skipped
     }
-    /// Oximut's score definition applied to one function. Inconclusive
-    /// outcomes count neither for nor against, as in Oximut's own score.
+    /// The per-function estimate excludes timeouts and other inconclusive
+    /// outcomes. Stable Oximut counts timeouts in its run-level score.
     pub fn kill_ratio(&self) -> Option<f64> {
         let scored = self.scored();
         (scored > 0).then(|| self.killed as f64 / scored as f64)
@@ -739,11 +741,23 @@ impl Mutation {
             s.total == total && expected == tally,
             "Oximut report summary does not match its mutant entries"
         );
+        let detected_timeouts = if let Some(detected) = s.detected {
+            ensure!(
+                detected == tally.killed + tally.timeout,
+                "Oximut detected count does not match its mutants"
+            );
+            tally.timeout
+        } else {
+            0
+        };
+        let score_denominator = tally.scored() + detected_timeouts;
         ensure!(
-            s.score_denominator == tally.scored(),
+            s.score_denominator == score_denominator,
             "Oximut score denominator does not match its mutants"
         );
-        let score_valid = match tally.kill_ratio() {
+        let score = (score_denominator > 0)
+            .then(|| (tally.killed + detected_timeouts) as f64 / score_denominator as f64);
+        let score_valid = match score {
             Some(ratio) => s
                 .score
                 .as_f64()
@@ -752,7 +766,7 @@ impl Mutation {
         };
         ensure!(score_valid, "Oximut score does not match its mutants");
         ensure!(
-            !s.complete || tally.total() == tally.scored(),
+            !s.complete || tally.total() == score_denominator,
             "Oximut complete summary contains inconclusive mutants"
         );
         // Report order varies with scheduling; ownership needs source order.

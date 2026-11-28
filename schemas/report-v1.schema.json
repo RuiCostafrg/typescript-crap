@@ -339,7 +339,7 @@
                 ],
                 "minimum": 0,
                 "maximum": 1,
-                "description": "killed / (killed + survived + no_coverage), Oximut's own score definition; null unless evidence is scored."
+                "description": "killed / (killed + survived + no_coverage). Per-function estimate excluding timeouts; null unless evidence is scored."
               },
               "effective_coverage": {
                 "type": [

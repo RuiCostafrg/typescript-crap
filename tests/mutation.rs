@@ -203,6 +203,52 @@ fn synthetic_report(root: &Path, relative: &str, source: &str, edits: &[Edit]) -
     })
 }
 
+#[test]
+fn stable_oximut_counts_a_timeout_as_detected_in_the_run_summary() {
+    let source = "export function check() { return true; }\n";
+    let project = common::project(&[(SUBJECT, source)]);
+    let root = fs::canonicalize(project.path()).unwrap();
+    let edits = [edit(
+        source,
+        "true",
+        0,
+        "boolean-literal",
+        "false",
+        "timeout",
+    )];
+    let legacy = synthetic_report(&root, SUBJECT, source, &edits);
+    let report = write_report(&root, "mutation.json", &legacy.to_string());
+    let legacy_result = json_report(&scanned(&root, &report));
+    assert_eq!(legacy_result["mutation"]["run_complete"], false);
+    assert_eq!(legacy_result["mutation"]["functions"][0]["timeout"], 1);
+
+    let mut stable = legacy;
+    stable["summary"]["detected"] = json!(1);
+    stable["summary"]["scoreDenominator"] = json!(1);
+    stable["summary"]["score"] = json!(100);
+    stable["summary"]["complete"] = json!(true);
+    fs::write(&report, stable.to_string()).unwrap();
+    let stable_result = json_report(&scanned(&root, &report));
+    assert_eq!(stable_result["mutation"]["run_complete"], true);
+    assert_eq!(
+        stable_result["mutation"]["functions"][0]["evidence"],
+        "inconclusive"
+    );
+    assert_eq!(stable_result["mutation"]["functions"][0]["failed"], false);
+
+    for (key, invalid) in [
+        ("detected", json!(0)),
+        ("detected", Value::Null),
+        ("scoreDenominator", json!(0)),
+        ("score", json!(0)),
+    ] {
+        let mut corrupt = stable.clone();
+        corrupt["summary"][key] = invalid;
+        fs::write(&report, corrupt.to_string()).unwrap();
+        assert!(scan_with(&options(&root), &with_mutation_report(&report)).is_err());
+    }
+}
+
 /// Writes `source` at `relative` inside the project plus a report for it.
 /// The project outlives the returned root, so keep its binding alive.
 fn synthetic_project(

@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 3.0.1 — 2026-11-29
 
 ### Fixed
+
+- Accept Oximut 1.0 mutation reports that include timed-out mutants in the
+  run-level detection score. Older reports and the per-function mutation
+  gate retain their existing behavior. (#141)
 
 - Coverage helpers on Windows: an import no longer fails with `EPERM` when it
   reads another import's reservation while that import is releasing it (Windows

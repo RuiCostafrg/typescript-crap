@@ -1,11 +1,13 @@
 # Changelog
 
-## 3.0.1 — 2026-11-29
+## Unreleased
 
 ### Added
 
 - The CLI can compare against a reviewed baseline and write a new snapshot of
   the current absolute scores in the same scan.
+
+## 3.0.1 — 2026-11-29
 
 ### Fixed
 

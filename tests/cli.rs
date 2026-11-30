@@ -870,3 +870,57 @@ fn written_baseline_matches_the_library_snapshot() {
             .unwrap()
     );
 }
+
+#[test]
+fn compares_and_writes_an_absolute_baseline_in_one_scan() {
+    let dir = project(&[(
+        "a.ts",
+        "function f(a: boolean) { if (a) return 1; return 0; }",
+    )]);
+    let root = dir.path();
+    let old = root.join("old.json");
+    let new = root.join("new.json");
+    let absolute = root.join("absolute.json");
+    let old = old.to_str().unwrap();
+    let new = new.to_str().unwrap();
+    let absolute = absolute.to_str().unwrap();
+    let options = ["--threshold", "1", "--format", "json"];
+    let scan = |args: &[&str]| at(root, &[options.as_slice(), args].concat());
+    let seed = scan(&["--write-baseline", old]);
+    assert_eq!(seed.status.code(), Some(1), "{seed:?}");
+    let seed_bytes = fs::read(old).unwrap();
+
+    let compare = scan(&["--baseline", old]);
+    assert_eq!(compare.status.code(), Some(0), "{compare:?}");
+    let combined = scan(&["--baseline", old, "--write-baseline", new]);
+    assert_eq!(
+        combined.status.code(),
+        compare.status.code(),
+        "{combined:?}"
+    );
+    assert_eq!(combined.stdout, compare.stdout);
+    assert_eq!(fs::read(new).unwrap(), seed_bytes);
+
+    fs::write(
+        root.join("a.ts"),
+        "function f(a: boolean, b: boolean) { if (a) return 1; if (b) return 2; return 0; }",
+    )
+    .unwrap();
+    let compare = scan(&["--baseline", old]);
+    assert_eq!(compare.status.code(), Some(1), "{compare:?}");
+    let combined = scan(&["--baseline", old, "--write-baseline", new]);
+    assert_eq!(
+        combined.status.code(),
+        compare.status.code(),
+        "{combined:?}"
+    );
+    assert_eq!(combined.stdout, compare.stdout);
+    let write = scan(&["--write-baseline", absolute]);
+    assert_eq!(write.status.code(), Some(1), "{write:?}");
+    assert_eq!(fs::read(new).unwrap(), fs::read(absolute).unwrap());
+    assert_ne!(fs::read(new).unwrap(), seed_bytes);
+
+    let same = scan(&["--baseline", old, "--write-baseline", old]);
+    assert_eq!(same.status.code(), Some(2), "{same:?}");
+    assert_eq!(fs::read(old).unwrap(), seed_bytes);
+}

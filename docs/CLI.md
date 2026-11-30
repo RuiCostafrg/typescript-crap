@@ -256,6 +256,19 @@ completeness failure. In the Rust API, `ScanOptions.threshold`,
 `require_coverage`, and `fail_on_empty` are `Option` overrides: `None` inherits
 policy; `Some(value)` explicitly overrides it, including `Some(false)`.
 
+To apply different limits to different parts of a project, run a gate for each
+scope. Keep the include patterns disjoint and give each scope its own reviewed
+baseline if it uses regression checking:
+
+```sh
+ts-crap --include 'packages/new/**' --threshold 8 --baseline new-baseline.json
+ts-crap --include 'packages/legacy/**' --threshold 20 --baseline legacy-baseline.json
+```
+
+Create each snapshot with the same include pattern and threshold that its gate
+will use. Give each gate its own CI job so both scopes report even if one
+fails.
+
 `--require-coverage` fails when any selected file has no coverage entry or any
 function-owned statement start has no line entry. A recorded zero is evidence of
 an uncovered line; it still affects CRAP normally. Reports count files and
@@ -268,6 +281,7 @@ default. Completeness failures remain failures when using a regression baseline.
 ```sh
 ts-crap --root . --write-baseline crap-baseline.json # absolute gate exit still applies
 ts-crap --root . --baseline crap-baseline.json
+ts-crap --root . --baseline crap-baseline.json --write-baseline candidate-baseline.json
 # A function edited while moving files needs an explicit mapping:
 ts-crap --baseline crap-baseline.json --baseline-rename src/old.ts=src/new.ts
 ```
@@ -278,7 +292,9 @@ hexadecimal identities are normalized to lowercase when loaded, so letter case
 does not affect matching. The threshold must match. Only scores strictly above
 the threshold and strictly above the matched baseline score fail. New violations
 fail; removed/improved violations pass. Absolute gates remain the default. Baseline creation never changes gate
-exit codes or silently updates an existing baseline during comparison.
+exit codes. When both flags are supplied, the report and exit status reflect
+the comparison, and the new file stores the current absolute scores. Use a
+different path for the new snapshot so the reviewed input stays intact.
 
 A unique path plus qualified function name matches edits. Token fingerprints
 ignore comments, formatting and separately scored descendant functions and match unique unchanged functions across file

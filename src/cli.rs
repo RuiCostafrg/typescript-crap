@@ -42,7 +42,7 @@ struct Args {
     #[arg(long, num_args = 0..=1, default_missing_value = "true", require_equals = true, action = clap::ArgAction::Set)]
     fail_on_empty: Option<bool>,
     /// Fail only for new or worsened violations relative to this snapshot
-    #[arg(long, conflicts_with = "write_baseline")]
+    #[arg(long)]
     baseline: Option<PathBuf>,
     /// Write an absolute-score baseline (gate exit code still applies)
     #[arg(long)]

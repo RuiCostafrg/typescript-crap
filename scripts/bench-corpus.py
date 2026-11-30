@@ -73,16 +73,20 @@ def scan_command(scanner, corpus, destination):
 
 
 def measure(scanner, corpus, destination, mode, timeout):
-    """Run one scan in a fresh process and return its measurements."""
     if mode == 'absent':
         destination.unlink(missing_ok=True)
     elif not destination.is_file():
         raise ValueError('existing-destination run has no destination')
+    return measure_scan(scan_command(scanner, corpus, destination), destination, timeout)
+
+
+def measure_scan(command, destination, timeout):
+    """Time one CLI invocation; hash its report outside the measured region."""
     with tempfile.NamedTemporaryFile(prefix='time-', suffix='.txt') as metrics:
         started = time.perf_counter()
         # A new session lets a timeout kill the scanner as well as GNU time.
         process = subprocess.Popen(['/usr/bin/time', '-v', '-o', metrics.name,
-                                    *scan_command(scanner, corpus, destination)],
+                                    *command],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                    start_new_session=True)
         try:

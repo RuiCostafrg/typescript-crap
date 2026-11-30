@@ -256,6 +256,18 @@ completeness failure. In the Rust API, `ScanOptions.threshold`,
 `require_coverage`, and `fail_on_empty` are `Option` overrides: `None` inherits
 policy; `Some(value)` explicitly overrides it, including `Some(false)`.
 
+To apply different limits to different parts of a project, run a gate for each
+scope. Keep the include patterns disjoint and give each scope its own reviewed
+baseline if it uses regression checking:
+
+```sh
+ts-crap --include 'packages/new/**' --threshold 8 --baseline new-baseline.json
+ts-crap --include 'packages/legacy/**' --threshold 20 --baseline legacy-baseline.json
+```
+
+Create each snapshot with the same include pattern and threshold that its gate
+will use. Run both gates as separate CI steps with failure reporting for each.
+
 `--require-coverage` fails when any selected file has no coverage entry or any
 function-owned statement start has no line entry. A recorded zero is evidence of
 an uncovered line; it still affects CRAP normally. Reports count files and

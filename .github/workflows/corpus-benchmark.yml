@@ -21,11 +21,16 @@ on:
         default: false
         required: false
         type: boolean
+      gate_scenarios:
+        description: Also measure combined baselines and the historical Git blob pipeline
+        default: false
+        type: boolean
   # Validate edits to the benchmark itself.
   pull_request:
     paths:
       - .github/workflows/corpus-benchmark.yml
       - scripts/bench-corpus.py
+      - scripts/bench-gate-scenarios.py
 permissions:
   contents: read
 concurrency:
@@ -48,7 +53,7 @@ jobs:
           repository: microsoft/vscode
           ref: f42f0a1102cedb0047aed92bcdf1f4ba422d02b8
           path: corpus/vscode
-          fetch-depth: 1
+          fetch-depth: ${{ (github.event_name == 'pull_request' || inputs.gate_scenarios) && 256 || 1 }}
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
@@ -114,11 +119,34 @@ jobs:
           python3 scripts/bench-corpus.py --corpus corpus/vscode --corpus-name microsoft/vscode \
             "${scanners[@]}" --runs "$RUNS" --output target/corpus-benchmark/results.json \
             --summary "$GITHUB_STEP_SUMMARY"
+      - name: Measure both baseline operations and the Git pipeline
+        if: github.event_name == 'pull_request' || inputs.gate_scenarios
+        env:
+          BEFORE_PIPELINE: a8dc6aa5f433ec715282766fe676aa8e82227b78
+          AFTER_PIPELINE: 380e1cdbb419c8a2970ae1878a372e90abf07736
+        run: |
+          for side in before after; do
+            if [[ "$side" == before ]]; then ref=$BEFORE_PIPELINE; else ref=$AFTER_PIPELINE; fi
+            src="$RUNNER_TEMP/pipeline-$side"
+            mkdir "$src"
+            git archive "$ref" | tar -x -C "$src"
+            CARGO_TARGET_DIR="$src/target" cargo build --manifest-path "$src/Cargo.toml" \
+              --locked --profile dist --bin ts-crap
+          done
+          python3 scripts/bench-gate-scenarios.py --corpus corpus/vscode \
+            --scanner target/x86_64-unknown-linux-gnu/dist/ts-crap \
+            --baseline-path src/vs/workbench --baseline-exclude '**/test/**' \
+            --baseline-exclude src/vs/workbench/contrib/issue/browser/issueFormService.ts \
+            --baseline-exclude src/vs/workbench/contrib/terminalContrib/voice/browser/terminalVoice.ts \
+            --before "$RUNNER_TEMP/pipeline-before/target/dist/ts-crap" \
+            --after "$RUNNER_TEMP/pipeline-after/target/dist/ts-crap" \
+            --diff-base b1988c59b5d2703d15a93fa4960546b73d50c624 \
+            --runs 5 --output target/corpus-benchmark/gate-scenarios.json
       - name: Retain benchmark evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: corpus-benchmark
-          path: target/corpus-benchmark/results.json
+          path: target/corpus-benchmark/*.json
           if-no-files-found: warn
           retention-days: 30

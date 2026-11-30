@@ -43,6 +43,21 @@ python3 scripts/bench-corpus.py --corpus /path/to/vscode \
   --scanner candidate=target/dist/ts-crap --runs 3 --output results.json
 ```
 
+Enable `gate_scenarios` to collect two additional comparisons on that runner.
+The workflow stores the raw samples in `gate-scenarios.json` in the same artifact.
+
+- The baseline scenario scans VS Code's workbench production code, excluding
+  test directories and two files the pinned parser rejects. It verifies
+  that comparison alone and comparison with `--write-baseline` return the same
+  report bytes and exit status. The written snapshot must match the standalone
+  absolute snapshot, and the reviewed input must remain unchanged.
+- The committed-diff scenario uses two pinned VS Code revisions and builds the
+  scanner immediately before and after the Git blob pipeline change. Both
+  binaries must scan at least 100 files and agree on report bytes and exit status.
+
+Each pair uses one warmup and five alternating samples. Timings include the full
+CLI, and the artifact records wall time, CPU time, peak RSS, and binary hashes.
+
 ## Local stage benchmarks
 
 Run these from a source checkout. The scan benchmark uses real temporary files

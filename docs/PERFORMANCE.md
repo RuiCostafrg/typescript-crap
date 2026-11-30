@@ -43,8 +43,9 @@ python3 scripts/bench-corpus.py --corpus /path/to/vscode \
   --scanner candidate=target/dist/ts-crap --runs 3 --output results.json
 ```
 
-Enable `gate_scenarios` to collect two additional comparisons on that runner.
-The workflow stores the raw samples in `gate-scenarios.json` in the same artifact.
+Pull requests that change the benchmark workflow or scripts run two additional
+comparisons. For manual runs, enable `gate_scenarios`. The workflow stores the
+raw samples in `gate-scenarios.json` in the same artifact.
 
 - The baseline scenario scans VS Code's workbench production code, excluding
   test directories and two files the pinned parser rejects. It verifies

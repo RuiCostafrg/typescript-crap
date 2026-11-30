@@ -19,6 +19,7 @@ def benchmark_pair(corpus, workspace, commands, runs):
     observations = {label: [] for label in commands}
     labels = list(commands)
     oracle = None
+    mismatches = []
     for pair in range(runs + 1):
         for label in labels if pair % 2 == 0 else reversed(labels):
             directory = workspace / f'{pair}-{label}'
@@ -33,13 +34,14 @@ def benchmark_pair(corpus, workspace, commands, runs):
                 if not oracle[1]['functions']:
                     raise RuntimeError('benchmark selected no implemented functions')
             elif identity != oracle[0]:
-                raise RuntimeError(f'{label} changed the report or gate exit status')
+                mismatches.append({'label': label, 'pair': pair, **sample})
             if pair:
                 observations[label].append(sample)
     return {
         'report': oracle[1],
         'exit_status': oracle[0][0],
         'report_sha256': oracle[0][1],
+        'mismatches': mismatches,
         'samples': observations,
         'summary': {label: CORPUS['summarize'](samples)
                     for label, samples in observations.items()},
@@ -143,6 +145,9 @@ def main():
             }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+    if any(result[key]['mismatches'] for key in ('combined_baseline', 'committed_diff')
+           if key in result):
+        raise SystemExit(f'report or gate exit status changed; see {args.output}')
     for key in ('combined_baseline', 'committed_diff'):
         if key in result:
             print(f"{key}: {result[key]['report']} (gate exit {result[key]['exit_status']})")

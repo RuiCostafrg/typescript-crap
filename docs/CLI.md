@@ -266,7 +266,8 @@ ts-crap --include 'packages/legacy/**' --threshold 20 --baseline legacy-baseline
 ```
 
 Create each snapshot with the same include pattern and threshold that its gate
-will use. Run both gates as separate CI steps with failure reporting for each.
+will use. Give each gate its own CI job so both scopes report even if one
+fails.
 
 `--require-coverage` fails when any selected file has no coverage entry or any
 function-owned statement start has no line entry. A recorded zero is evidence of

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- The CLI can compare against a reviewed baseline and write a new snapshot of
+  the current absolute scores in the same scan.
+
 ### Fixed
 
 - Coverage helpers on Windows: an import no longer fails with `EPERM` when it

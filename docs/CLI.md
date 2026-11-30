@@ -268,6 +268,7 @@ default. Completeness failures remain failures when using a regression baseline.
 ```sh
 ts-crap --root . --write-baseline crap-baseline.json # absolute gate exit still applies
 ts-crap --root . --baseline crap-baseline.json
+ts-crap --root . --baseline crap-baseline.json --write-baseline candidate-baseline.json
 # A function edited while moving files needs an explicit mapping:
 ts-crap --baseline crap-baseline.json --baseline-rename src/old.ts=src/new.ts
 ```
@@ -278,7 +279,9 @@ hexadecimal identities are normalized to lowercase when loaded, so letter case
 does not affect matching. The threshold must match. Only scores strictly above
 the threshold and strictly above the matched baseline score fail. New violations
 fail; removed/improved violations pass. Absolute gates remain the default. Baseline creation never changes gate
-exit codes or silently updates an existing baseline during comparison.
+exit codes. When both flags are supplied, the report and exit status reflect
+the comparison, and the new file stores the current absolute scores. Use a
+different path for the new snapshot so the reviewed input stays intact.
 
 A unique path plus qualified function name matches edits. Token fingerprints
 ignore comments, formatting and separately scored descendant functions and match unique unchanged functions across file

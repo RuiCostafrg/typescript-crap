@@ -72,9 +72,10 @@ npx ts-crap --root . --coverage coverage.json --format html --output report.html
 
 The scanner supports `.ts`, `.tsx`, `.mts`, and `.cts` implementation files.
 It writes text by default and also supports JSON, XML, HTML, and SARIF. A
-valid scan writes its report even when the gate fails. Use `--only-failing` to
-show only failing functions in text, HTML, JSON, or XML. Direct scans are
-advisory by default. Add `--fail-on-violation` or set
+valid scan writes its report even when the gate fails. Released 3.x binaries
+return exit **1** on a gate failure and support `--only-failing` in text and HTML.
+The unreleased CLI also supports `--only-failing` in JSON and XML and makes
+direct scans advisory by default. For that CLI, add `--fail-on-violation` or set
 `TS_CRAP_FAIL_ON_VIOLATION=1` to return exit **1** on a gate failure.
 Invalid input or scan errors return exit **2**. See the
 [CLI reference](docs/CLI.md) for Git and PR modes, `ts-crap.json`, coverage
@@ -94,8 +95,8 @@ full-project scan. It pins both the action commit and the scanner version.
 
 The action verifies release provenance and the archive digest before installing.
 For an existing codebase, capture and review a baseline, then use
-`--baseline` to detect new or worsening violations. For direct CLI scans, add
-`--fail-on-violation` to make those violations fail CI. See the
+`--baseline` to detect new or worsening violations. For direct scans with the
+unreleased CLI, add `--fail-on-violation` to make those violations fail CI. See the
 [CI adoption guide](docs/CI_ADOPTION.md) for coverage collection, baseline
 review, checkout setup, and SARIF upload.
 

@@ -4,6 +4,7 @@ use crate::{
 };
 use anyhow::Result;
 use std::io::Write;
+mod json;
 mod sarif;
 
 pub fn terminal(s: &str) -> String {
@@ -73,17 +74,7 @@ pub fn render_to<W: Write>(
         }
         Format::Json => {
             if options.only_failing {
-                let mut filtered = serde_json::to_value(report)?;
-                for rows in ["/functions", "/mutation/functions"] {
-                    if let Some(rows) = filtered
-                        .pointer_mut(rows)
-                        .and_then(serde_json::Value::as_array_mut)
-                    {
-                        let mut scores = report.functions.iter();
-                        rows.retain(|_| scores.next().is_some_and(|score| score.failed));
-                    }
-                }
-                serde_json::to_writer_pretty(&mut s, &filtered)?;
+                serde_json::to_writer_pretty(&mut s, &json::FailingReport(report))?;
             } else {
                 serde_json::to_writer_pretty(&mut s, report)?;
             }

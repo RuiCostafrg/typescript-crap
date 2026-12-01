@@ -53,7 +53,7 @@ enabled. JSON keeps mutation rows aligned with the visible function rows.
 Text and HTML also support descending `--sort crap` and positive `--top N`.
 Filtering happens before sorting and limiting. The full selection determines
 gate results, completeness counts, totals, and written baselines. SARIF
-reports findings and retains its existing presentation.
+reports findings and rejects `--only-failing`, `--top`, and `--sort crap`.
 
 Standalone HTML includes a path/function search and an “Only failing” checkbox.
 Search is literal and case-insensitive; both controls combine. All rows remain

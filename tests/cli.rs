@@ -220,7 +220,7 @@ fn run(args: &[&str]) -> Output {
         .unwrap()
 }
 #[test]
-fn real_typescript_functions_have_known_scores_and_default_gate_fails() {
+fn real_typescript_functions_have_known_scores_and_enforced_gate_fails() {
     let out = run(&["--format", "json"]);
     assert_eq!(
         out.status.code(),

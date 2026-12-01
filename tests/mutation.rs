@@ -484,6 +484,13 @@ fn cli_flag_fails_the_gate_and_exit_codes_follow_both_gates() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["identity"], filtered["functions"][0]["identity"]);
     assert_eq!(filtered["mutation"]["functions_failed_by_mutation_only"], 1);
+    let mut expected = json;
+    expected["functions"] = filtered["functions"].clone();
+    expected["mutation"]["functions"] = filtered["mutation"]["functions"].clone();
+    assert_eq!(
+        filtered, expected,
+        "filtering must preserve report summaries"
+    );
     let clean = run(Some(&killed), &[]);
     assert_eq!(clean.status.code(), Some(0), "{clean:?}");
 }

@@ -63,8 +63,10 @@ the gate. Unfiltered report formats keep their existing contracts.
 - Exit **2**: arguments, configuration, source, coverage, Git identity, or output
   publication failed. A collection helper also fails when its trusted child fails.
   Native collector child-exit propagation is documented separately in its guide.
-- JSON and SARIF machine output remains independent of human row filtering/sort/top
-  options. Reports are produced on valid gate failures. Input errors do not
+- Released 3.x JSON and SARIF are independent of human row navigation. In the
+  unreleased CLI, `--only-failing` filters function rows in JSON and XML while
+  preserving their report-level summaries. Reports are produced on valid gate
+  failures. Input errors do not
   replace existing reports or baselines with a partial result.
 - `--on-syntax-error report` (2.4.0) is opt-in; the default `fail` keeps the
   exit-2 abort and message. Report mode adds the JSON `syntax_errors` array (only

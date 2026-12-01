@@ -98,7 +98,7 @@ def run(command, cwd, expected=0, timeout=600):
     executable = shutil.which(command[0])
     if executable is None:
         raise RuntimeError(f'{command[0]} is not installed')
-    env = dict(os.environ, **ENVIRONMENT)
+    env = dict(os.environ, **ENVIRONMENT, TS_CRAP_FAIL_ON_VIOLATION='1')
     # Audited: argument vectors built in this script from fixed package-manager
     # commands and local paths, never a shell or untrusted command text.
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit

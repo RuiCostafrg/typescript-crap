@@ -52,6 +52,12 @@ relabeling old imported evidence.
 
 ## Process and output behavior
 
+The bullets in this section describe released 3.x binaries. The unreleased
+direct CLI defaults to advisory scans. Add `--fail-on-violation` or set
+`TS_CRAP_FAIL_ON_VIOLATION=1` to keep exit-code-based automation working on
+upgrade. The Action and the coverage helper’s `--scan` mode still enforce
+the gate. Unfiltered report formats keep their existing contracts.
+
 - Exit **0**: a valid scan passed its effective gate; help/version also exit 0.
 - Exit **1**: a valid scan failed the score, regression, completeness, or empty gate.
 - Exit **2**: arguments, configuration, source, coverage, Git identity, or output

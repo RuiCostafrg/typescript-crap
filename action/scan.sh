@@ -39,7 +39,7 @@ if [[ "$sarif" == true ]]; then
       --format|--format=*|--output|--output=*|-o|-o*)
         fail "do not pass $arg in args when sarif is true; the action writes the SARIF report" ;;
       --only-failing|--only-failing=*|--sort|--sort=*|--top|--top=*)
-        fail "$arg only applies to text and html reports; remove it when sarif is true" ;;
+        fail "$arg is not supported when sarif is true" ;;
     esac
   done
   report=$(mktemp -d "${RUNNER_TEMP:?RUNNER_TEMP is not set}/ts-crap-sarif.XXXXXX")/ts-crap.sarif
@@ -49,6 +49,8 @@ fi
 # workflow commands while it prints so it cannot forge annotations or outputs.
 token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 echo "::stop-commands::$token"
+# New scanners opt in through this variable. Older releases already enforce the gate.
+export TS_CRAP_FAIL_ON_VIOLATION=1
 warning=
 set +e
 if [[ "$sarif" == false ]]; then

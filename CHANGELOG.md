@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+### Breaking (CLI exit status)
+
+- Direct CLI scans are advisory by default. Add `--fail-on-violation` or set
+  `TS_CRAP_FAIL_ON_VIOLATION=1` for exit 1 on a failed gate. The setup Action
+  and coverage helper scan mode continue to enforce the gate.
+
 ### Added
+
+- `--only-failing` filters function rows in JSON and XML as well as text and HTML.
 
 - The CLI can compare against a reviewed baseline and write a new snapshot of
   the current absolute scores in the same scan.

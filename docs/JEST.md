@@ -106,7 +106,7 @@ node scripts/import-coverage.mjs --root "$fixture" --format istanbul \
   --input "$run/jest/coverage-final.json" --output "$run/native.json" \
   -- node "$fixture/jest-sharded-coverage.cjs" "$run/jest" &&
   target/debug/ts-crap --root "$fixture" --coverage "$run/native.json" \
-    --require-coverage packages/core/src packages/service/src
+    --require-coverage --fail-on-violation packages/core/src packages/service/src
 ```
 
 The importer starts before the shard runs so it can check that source files

@@ -45,6 +45,8 @@ jobs:
           echo "TS_CRAP_HELPERS=$install_dir/ts-crap-coverage-helpers" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Collect fresh coverage and gate with reviewed policy
+        env:
+          TS_CRAP_FAIL_ON_VIOLATION: '1'
         run: |
           run_dir=$(mktemp -d "$RUNNER_TEMP/ts-crap-run.XXXXXX")
           echo "TS_CRAP_RUN_DIR=$run_dir" >> "$GITHUB_ENV"

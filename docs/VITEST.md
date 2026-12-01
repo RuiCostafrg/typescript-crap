@@ -126,7 +126,7 @@ node "$repo/scripts/import-coverage.mjs" --root . --format istanbul \
   node collect-vitest-shards.mjs "$run_dir/run" &&
   "$repo/target/debug/ts-crap" --root . \
     --include 'packages/*/src/**/*.{ts,tsx}' --include 'packages/ui/coverage-gaps/*.tsx' \
-    --threshold 4 --coverage "$run_dir/native.json" --require-coverage
+    --threshold 4 --coverage "$run_dir/native.json" --require-coverage --fail-on-violation
 ```
 
 A test failure or a failed percentage threshold stops the importer before it
@@ -143,7 +143,7 @@ A fresh job checks out that commit, downloads the artifacts from the current
 workflow run, and checks that both expected shard IDs, source hashes, and blob
 digests match before running `vitest run --merge-reports`. Vitest applies the
 configured percentages to the merged result. The importer then publishes native
-coverage for `ts-crap --require-coverage`.
+coverage for `ts-crap --require-coverage --fail-on-violation`.
 
 To adapt the example, copy the workflow and its
 [collection and merge script](../examples/ci/vitest-shards.mjs). Replace the

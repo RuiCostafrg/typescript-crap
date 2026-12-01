@@ -72,10 +72,12 @@ npx ts-crap --root . --coverage coverage.json --format html --output report.html
 
 The scanner supports `.ts`, `.tsx`, `.mts`, and `.cts` implementation files.
 It writes text by default and also supports JSON, XML, HTML, and SARIF. A
-valid scan writes its report even when the gate fails. Exit codes are **0**
-for a pass, **1** for a gate failure, and **2** for invalid input or an error
-running the scan. See the [CLI reference](docs/CLI.md) for Git and PR modes,
-`ts-crap.json`, coverage completeness, and report options.
+valid scan writes its report even when the gate fails. Use `--only-failing` to
+show only failing functions in text, HTML, JSON, or XML. Direct scans are
+advisory by default. Add `--fail-on-violation` to return exit **1** on a gate
+failure. Invalid input or scan errors return exit **2**. See the
+[CLI reference](docs/CLI.md) for Git and PR modes, `ts-crap.json`, coverage
+completeness, and report options.
 
 ## Gate pull requests
 

@@ -7,6 +7,7 @@ use std::{
 use tempfile::TempDir;
 fn at(root: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .args(["--root", root.to_str().unwrap()])
         .args(args)
         .output()
@@ -212,6 +213,7 @@ fn explicit_selection_rejects_links_above_the_immediate_parent() {
 }
 fn run(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .args(["--root", fixture().to_str().unwrap()])
         .args(args)
         .output()
@@ -801,6 +803,7 @@ resource.setrlimit(resource.RLIMIT_FSIZE, (1024, 1024))
 sys.exit(subprocess.call(sys.argv[1:], restore_signals=False))
 "#,
         ])
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg(env!("CARGO_BIN_EXE_ts-crap"))
         .arg("--root")
         .arg(dir.path())
@@ -829,6 +832,7 @@ fn stdout_reports_match_output_files_whether_staged_on_disk_or_in_memory() {
         let expected = fs::read(&output).unwrap();
         let staged = run(&["--format", format]);
         let in_memory = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .args(["--root", fixture().to_str().unwrap(), "--format", format])
             .env("TMPDIR", &missing)
             .env("TMP", &missing)

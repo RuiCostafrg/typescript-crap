@@ -133,6 +133,7 @@ fn cli_baseline_gate_and_completeness_exit_codes() {
     let baseline = dir.path().join("baseline.json");
     let run = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(dir.path())
             .args(args)
@@ -178,6 +179,7 @@ fn cli_baseline_gate_and_completeness_exit_codes() {
 fn bare_relative_report_destination_uses_current_directory() {
     let dir = project("function f(){return 1;}");
     let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .current_dir(dir.path())
         .args(["--output", "report.json", "--format", "json"])
         .output()
@@ -348,6 +350,7 @@ fn cli_help_config_protection_and_completeness_sarif() {
     let dir = project("function f(){return 1;}");
     let command = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(dir.path())
             .args(args)
@@ -475,6 +478,7 @@ fn report_is_staged_on_the_destination_filesystem() {
     }
     let report = destination.path().join("report.json");
     let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .current_dir(dir.path())
         .args(["--format", "json", "--output"])
         .arg(&report)

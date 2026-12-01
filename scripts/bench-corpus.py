@@ -88,6 +88,7 @@ def measure_scan(command, destination, timeout):
         process = subprocess.Popen(['/usr/bin/time', '-v', '-o', metrics.name,
                                     *command],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                   env={**os.environ, 'TS_CRAP_FAIL_ON_VIOLATION': '1'},
                                    start_new_session=True)
         try:
             _, stderr = process.communicate(timeout=timeout)

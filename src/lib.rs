@@ -90,10 +90,13 @@ impl RenderOptions {
         if self.top == Some(0) {
             bail!("--top must be greater than zero");
         }
-        if (self.only_failing || self.sort != Sort::Path || self.top.is_some())
+        if (self.sort != Sort::Path || self.top.is_some())
             && !matches!(format, Format::Text | Format::Html)
         {
             bail!("report navigation options require text or html format");
+        }
+        if self.only_failing && matches!(format, Format::Sarif) {
+            bail!("--only-failing is not supported in SARIF format");
         }
         Ok(())
     }

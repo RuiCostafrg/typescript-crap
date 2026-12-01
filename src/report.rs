@@ -72,7 +72,21 @@ pub fn render_to<W: Write>(
             sarif::write(report, &mut s)?;
         }
         Format::Json => {
-            serde_json::to_writer_pretty(&mut s, report)?;
+            if options.only_failing {
+                let mut filtered = serde_json::to_value(report)?;
+                for rows in ["/functions", "/mutation/functions"] {
+                    if let Some(rows) = filtered
+                        .pointer_mut(rows)
+                        .and_then(serde_json::Value::as_array_mut)
+                    {
+                        let mut scores = report.functions.iter();
+                        rows.retain(|_| scores.next().is_some_and(|score| score.failed));
+                    }
+                }
+                serde_json::to_writer_pretty(&mut s, &filtered)?;
+            } else {
+                serde_json::to_writer_pretty(&mut s, report)?;
+            }
             s.write_all(b"\n")?;
         }
         Format::Text => {
@@ -166,6 +180,9 @@ pub fn render_to<W: Write>(
                 )?;
             }
             for (index, f) in report.functions.iter().enumerate() {
+                if options.only_failing && !f.failed {
+                    continue;
+                }
                 write!(
                     s,
                     "  <function path=\"{}\" name=\"{}\" line=\"{}\" column=\"{}\" end-line=\"{}\" complexity=\"{}\" coverage=\"{}\" crap=\"{}\" failed=\"{}\"",

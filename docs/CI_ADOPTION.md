@@ -67,8 +67,9 @@ set -e
 if [ "$status" -gt 1 ]; then exit "$status"; fi
 ```
 
-Baseline creation can exit 1 for existing score/completeness violations and still
-write a valid snapshot. Review the absolute report, fix missing evidence, and
+With gate enforcement enabled, baseline creation can exit 1 for existing
+score/completeness violations and still write a valid snapshot. Review the
+absolute report, fix missing evidence, and
 commit `ts-crap.json` and `crap-baseline.json` through your normal review process.
 An empty or invalid report is not a baseline. Baselines never waive completeness
 requirements. Keep the baseline and gate policy under code-owner review; update
@@ -200,7 +201,7 @@ relative to the checkout so code scanning can find the files (this needs
 `python3`, which hosted runners have). It then prints a one-line summary per
 SARIF result. Scan output is printed with workflow commands suspended, so
 paths or function names in a PR cannot forge annotations. In that mode, `--format`,
-`--output`, `-o` and the text-only `--only-failing`, `--sort` and `--top`
+`--output`, `-o`, `--only-failing`, `--sort` and `--top`
 are rejected before `--`. `upload-sarif: true` uploads the report to code
 scanning with a pinned `github/codeql-action/upload-sarif`; only that job needs
 `security-events: write`. Grant it only on trusted events such as `push`, not

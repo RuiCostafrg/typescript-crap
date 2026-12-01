@@ -39,6 +39,7 @@ fn repo() -> TempDir {
 }
 fn run(root: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .args(["--root", root.to_str().unwrap(), "--format", "json"])
         .args(args)
         .output()
@@ -204,6 +205,7 @@ fn index_hints_cannot_replace_committed_violations_with_local_passing_sources() 
         fs::write(root.join("report.json"), "previous report").unwrap();
         fs::write(root.join("baseline.json"), "previous baseline").unwrap();
         let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .current_dir(root)
             .args([
                 "--root",
@@ -511,6 +513,7 @@ fn github_pr_lookup_uses_gh_and_refuses_a_mismatching_checkout() {
     );
     let invoke = || {
         Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .env("PATH", &path)
             .env("EXPECT_PR", "42")
             .args([
@@ -542,6 +545,7 @@ fn github_pr_lookup_uses_gh_and_refuses_a_mismatching_checkout() {
         ),
     ] {
         let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .env("PATH", &path)
             .env("EXPECT_PR", expected)
             .arg("--root")

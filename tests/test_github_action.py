@@ -668,10 +668,10 @@ class ActionScripts(unittest.TestCase):
         for argument, message in [('--format', 'do not pass'), ('--format=json', 'do not pass'),
                                   ('--output', 'do not pass'), ('--output=x', 'do not pass'),
                                   ('-o', 'do not pass'), ('-ox', 'do not pass'),
-                                  ('--only-failing', 'only applies to text and html'),
-                                  ('--sort=crap', 'only applies to text and html'),
-                                  ('--sort', 'only applies to text and html'),
-                                  ('--top', 'only applies to text and html')]:
+                                  ('--only-failing', 'is not supported when sarif is true'),
+                                  ('--sort=crap', 'is not supported when sarif is true'),
+                                  ('--sort', 'is not supported when sarif is true'),
+                                  ('--top', 'is not supported when sarif is true')]:
             with self.subTest(argument=argument):
                 (self.root / 'scan-calls').write_text('')
                 result = self.scan(f'{argument}\nvalue', 'true')

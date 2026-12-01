@@ -65,9 +65,12 @@ struct Args {
     /// Report format; defaults to a readable table
     #[arg(long, value_enum, default_value = "text")]
     format: Format,
-    /// Show only failing functions (text/html); the gate still uses all functions
+    /// Show only failing functions in text, HTML, XML or JSON
     #[arg(long)]
     only_failing: bool,
+    /// Exit with status 1 when the quality gate fails
+    #[arg(long)]
+    fail_on_violation: bool,
     /// Order text/html rows by location or descending CRAP score
     #[arg(long, value_enum, default_value = "path")]
     sort: Sort,
@@ -184,7 +187,9 @@ pub fn execute() -> Result<bool> {
     if let Some(staged) = stdout_report {
         staged.copy_to_stdout()?;
     }
-    Ok(report.failed)
+    let enforce = args.fail_on_violation
+        || std::env::var_os("TS_CRAP_FAIL_ON_VIOLATION").is_some_and(|value| value == "1");
+    Ok(enforce && report.failed)
 }
 
 /// A fully rendered stdout report, held in an anonymous temporary file so large

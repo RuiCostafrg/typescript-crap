@@ -34,7 +34,8 @@ def measured(args, cwd, directory, name):
 def worker():
     metrics, output = map(Path, sys.argv[2:4])
     started = time.perf_counter()
-    result = subprocess.run(sys.argv[4:], capture_output=True, timeout=180)
+    result = subprocess.run(sys.argv[4:], capture_output=True, timeout=180,
+                            env={**os.environ, 'TS_CRAP_FAIL_ON_VIOLATION': '1'})
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
     metrics.write_text(json.dumps({'elapsed_seconds':time.perf_counter()-started,
         'peak_rss_kib':usage.ru_maxrss/(1024 if sys.platform == 'darwin' else 1)}))

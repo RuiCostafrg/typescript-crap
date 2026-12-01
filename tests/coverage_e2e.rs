@@ -57,6 +57,7 @@ for (const flag of [true, false]) {
     assert_eq!(raw["files"]["choose.mts"]["lines"]["3"], 1);
     assert_eq!(raw["files"]["choose.mts"]["lines"]["5"], 1);
     let report = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("--coverage")
@@ -172,6 +173,7 @@ fn default_initializer_is_owned_coverage_not_just_complexity() {
     assert!(runner(root, &coverage, "test.mjs").status.success());
     let analyze = || {
         let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(root)
             .arg("--coverage")
@@ -219,6 +221,7 @@ fn commonjs_typescript_crlf_and_bom_sources_are_collected() {
         String::from_utf8_lossy(&result.stderr)
     );
     let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("--coverage")
@@ -281,6 +284,7 @@ fn real_typescript_coverage_is_accepted_by_cli_and_rejects_stale_source() {
 
     let analyze = || {
         Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("src/a.mts")
             .arg("--root")
             .arg(root)

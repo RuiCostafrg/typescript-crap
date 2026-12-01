@@ -452,15 +452,16 @@ fn cli_flag_fails_the_gate_and_exit_codes_follow_both_gates() {
         "killed.json",
         &serde_json::to_string(&all_killed_report(&root)).unwrap(),
     );
-    let run = |report: Option<&Path>| {
+    let run = |report: Option<&Path>, extra: &[&str]| {
         let mut command = Command::new(env!("CARGO_BIN_EXE_ts-crap"));
+        command.env("TS_CRAP_FAIL_ON_VIOLATION", "1");
         command.arg("--root").arg(&root).arg("--format").arg("json");
         if let Some(report) = report {
             command.arg("--mutation-report").arg(report);
         }
-        command.output().unwrap()
+        command.args(extra).output().unwrap()
     };
-    let plain = run(None);
+    let plain = run(None, &[]);
     assert_eq!(plain.status.code(), Some(0), "{plain:?}");
     assert!(
         serde_json::from_slice::<Value>(&plain.stdout)
@@ -468,13 +469,22 @@ fn cli_flag_fails_the_gate_and_exit_codes_follow_both_gates() {
             .get("mutation")
             .is_none()
     );
-    let flagged = run(Some(&survivor));
+    let flagged = run(Some(&survivor), &[]);
     assert_eq!(flagged.status.code(), Some(1), "{flagged:?}");
     let json: Value = serde_json::from_slice(&flagged.stdout).unwrap();
     assert_eq!(json["mutation"]["tool"], "oximut");
     assert_eq!(json["mutation"]["report_schema_version"], 1);
     assert_eq!(json["mutation"]["functions_failed_by_mutation_only"], 1);
-    let clean = run(Some(&killed));
+    let filtered = run(Some(&survivor), &["--only-failing"]);
+    assert_eq!(filtered.status.code(), Some(1), "{filtered:?}");
+    let filtered: Value = serde_json::from_slice(&filtered.stdout).unwrap();
+    assert_eq!(filtered["functions"].as_array().unwrap().len(), 1);
+    assert_eq!(filtered["functions"][0]["name"], "uncalled");
+    let rows = filtered["mutation"]["functions"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["identity"], filtered["functions"][0]["identity"]);
+    assert_eq!(filtered["mutation"]["functions_failed_by_mutation_only"], 1);
+    let clean = run(Some(&killed), &[]);
     assert_eq!(clean.status.code(), Some(0), "{clean:?}");
 }
 
@@ -1199,6 +1209,7 @@ fn unparsable_files_count_their_mutants_in_the_selection_totals() {
 /// Runs the CLI in `root` with the recorded survivor report; returns exit code and JSON.
 fn cli(root: &Path, report: &Path) -> (Option<i32>, Value, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .args(["--format", "json", "--mutation-report"])
@@ -1285,6 +1296,7 @@ fn acknowledged_equivalent_survivor_passes_the_mutation_gate() {
     assert_eq!(mutation["functions_failed_by_mutation_only"], 0);
     for format in ["text", "html", "xml"] {
         let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(&root)
             .args(["--format", format, "--mutation-report"])
@@ -1334,6 +1346,7 @@ fn equivalent_entries_are_ignored_without_a_mutation_report() {
         ],
     );
     let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(&root)
         .args(["--format", "json"])

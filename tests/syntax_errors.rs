@@ -12,6 +12,7 @@ const BROKEN: &str = "const é = (;\nexport function later() {\n  return 2;\n}\n
 
 fn run(root: &Path, args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .args(args)

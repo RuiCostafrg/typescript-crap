@@ -14,6 +14,7 @@ fn shipped_shop_example_fails_uncovered_but_passes_with_real_full_coverage() {
     let report = dir.path().join("coverage.json");
     let run = |coverage: bool| {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_ts-crap"));
+        cmd.env("TS_CRAP_FAIL_ON_VIOLATION", "1");
         cmd.arg("--root").arg(dir.path()).args(["--format", "json"]);
         if coverage {
             cmd.arg("--coverage").arg(&report);
@@ -72,6 +73,7 @@ fn exercise_example(name: &str, source: &str, tests: &str, expected: &[(&str, u3
     let coverage = dir.path().join("coverage.json");
     let scan = |covered: bool| {
         let mut command = Command::new(env!("CARGO_BIN_EXE_ts-crap"));
+        command.env("TS_CRAP_FAIL_ON_VIOLATION", "1");
         command
             .arg("--root")
             .arg(dir.path())

@@ -42,15 +42,18 @@ Do not reuse an existing report after a failed command—check its exit code.
 
 ```sh
 ts-crap --root . --only-failing --sort crap --top 20
-ts-crap --root . --format html --sort crap --output report.html
+ts-crap --root . --format html --only-failing --output report.html
+ts-crap --root . --format xml --only-failing --output report.xml
+ts-crap --root . --format json --only-failing --output report.json
 ```
 
-Text and HTML reports support `--only-failing`, descending `--sort crap` (ties
-use path/line/column), and positive `--top N`. Filtering happens before sorting
-and limiting. Default ordering remains path/line/column. The full selection
-always determines gate exits, completeness counts, totals and written baselines;
-rows hidden from view cannot hide a failure. JSON/XML/SARIF keep their complete
-schemas and reject presentation options that would filter, reorder or limit them.
+Text, HTML, XML, and JSON support `--only-failing`. It includes functions flagged
+by the active gate, including mutation failures when mutation evidence is
+enabled. JSON keeps mutation rows aligned with the visible function rows.
+Text and HTML also support descending `--sort crap` and positive `--top N`.
+Filtering happens before sorting and limiting. The full selection determines
+gate results, completeness counts, totals, and written baselines. SARIF
+reports findings and retains its existing presentation.
 
 Standalone HTML includes a path/function search and an “Only failing” checkbox.
 Search is literal and case-insensitive; both controls combine. All rows remain
@@ -60,18 +63,23 @@ escaped in CLI diagnostics.
 
 ### Exit codes
 
-- **0:** all analyzed functions pass (also for an empty selection).
-- **1:** at least one score is strictly greater than the threshold, or a
-  function fails the mutation gate (`--mutation-report`).
+- **0:** the scan completed and either passed the gate or ran in advisory mode.
+- **1:** the gate failed with `--fail-on-violation` enabled.
 - **2:** invalid arguments, invalid TypeScript, missing/stale inputs or coverage,
   Git/gh errors, or report I/O errors.
+
+A direct scan is advisory by default. To enforce the gate in CI, run
+`ts-crap --fail-on-violation` or set `TS_CRAP_FAIL_ON_VIOLATION=1`.
+GitHub Action scans and the coverage helper's `--scan` mode enforce the gate.
+When upgrading an older direct CI invocation, add the flag or set the variable.
+Reports still show the same quality result in both modes.
 
 By default a selected file that does not parse aborts the whole scan (exit 2).
 `--on-syntax-error report` (ts-crap 2.4.0 or later) scores every other file
 instead and lists each unparsable file at its first syntax error. It appears as
 `syntax_errors` in JSON, a `Syntax errors` section in text and HTML, a
 `<syntax-error>` element in XML, and a located `TSCRAP002` result in SARIF. Any
-unparsable file fails the completeness gate (exit 1) whatever the coverage
+unparsable file fails the completeness gate whatever the coverage
 policy, and `--write-baseline` is refused until every selected file parses.
 Reports for scans without syntax errors are byte-identical in both modes.
 
@@ -261,8 +269,8 @@ scope. Keep the include patterns disjoint and give each scope its own reviewed
 baseline if it uses regression checking:
 
 ```sh
-ts-crap --include 'packages/new/**' --threshold 8 --baseline new-baseline.json
-ts-crap --include 'packages/legacy/**' --threshold 20 --baseline legacy-baseline.json
+ts-crap --fail-on-violation --include 'packages/new/**' --threshold 8 --baseline new-baseline.json
+ts-crap --fail-on-violation --include 'packages/legacy/**' --threshold 20 --baseline legacy-baseline.json
 ```
 
 Create each snapshot with the same include pattern and threshold that its gate

@@ -483,7 +483,9 @@ async function main() {
     console.log(formatCommand([...printed, ...scan]));
     return;
   }
-  process.exitCode = await run(scanner, scan);
+  process.exitCode = await run(scanner, scan, {
+    env: { ...process.env, TS_CRAP_FAIL_ON_VIOLATION: "1" },
+  });
 }
 
 const invoked =

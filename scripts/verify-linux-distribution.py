@@ -87,7 +87,7 @@ ts-crap --version
 ts-crap --root /project --format json --threshold 100
 ts-crap --root /project --coverage /project/coverage.json --require-coverage --threshold 2 >/dev/null
 set +e
-ts-crap --root /project --threshold 0 >/dev/null
+TS_CRAP_FAIL_ON_VIOLATION=1 ts-crap --root /project --threshold 0 >/dev/null
 status=$?
 set -e
 test "$status" -eq 1

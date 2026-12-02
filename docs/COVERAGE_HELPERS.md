@@ -111,8 +111,9 @@ node "/tools/ts-crap-coverage-helpers/coverage-run.mjs" --root /project
 ts-crap --root /project --coverage /tmp/ts-crap-run-AbC123/native-coverage.json --require-coverage
 ```
 
-Add `--scan` to run that scanner command directly. The helper's exit status is
-then the scanner's: 0 pass, 1 quality gate, 2 error. Before any test runs,
+Add `--fail-on-violation` to the printed command to enforce the gate.
+The helper's `--scan` option runs the scanner with enforcement enabled.
+Its exit status is then the scanner's: 0 pass, 1 quality gate, 2 error. Before any test runs,
 `--scan` checks that `ts-crap --version` (or `--scanner PATH`) matches this
 bundle's `version.json` exactly.
 

@@ -112,7 +112,8 @@ def smoke(binary, version, directory):
     report = json.loads(run(args))
     if report['files_scanned'] != 2 or len(report['functions']) != 2 or report['failed']:
         raise ValueError('Installed CLI did not scan TypeScript and TSX correctly')
-    run([*args, '--threshold', '0'], expected=1)
+    enforce = dict(os.environ, TS_CRAP_FAIL_ON_VIOLATION='1')
+    run([*args, '--threshold', '0'], env=enforce, expected=1)
     coverage = directory / 'coverage.json'
     coverage.write_text(json.dumps({'version': 1, 'files': files}), encoding='utf-8')
     covered = [*args, '--coverage', coverage, '--require-coverage', '--threshold', '1']
@@ -121,7 +122,7 @@ def smoke(binary, version, directory):
         raise ValueError('Installed CLI did not consume source-bound coverage')
     files['plain.ts']['lines']['2'] = 0
     coverage.write_text(json.dumps({'version': 1, 'files': files}), encoding='utf-8')
-    run(covered, expected=1)
+    run(covered, env=enforce, expected=1)
     (directory / 'plain.ts').write_bytes((sources['plain.ts'] + '// stale\n').encode())
     run(covered, expected=2)
 

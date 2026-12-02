@@ -108,14 +108,15 @@ with outcome `survived` or `no_coverage`.** The gate is independent of the CRAP
 threshold, of complexity, and of the CRAP score:
 
 - A function whose CRAP score passes but that owns a surviving or uncovered
-  mutant fails the scan (exit 1). It is marked `FAIL (mutation)` in text and
-  HTML, reported as `TSCRAP003` in SARIF, and counted in
+  mutant fails the gate. Direct scans return exit 1 for that failure with
+  `--fail-on-violation` or `TS_CRAP_FAIL_ON_VIOLATION=1`. It is marked
+  `FAIL (mutation)` in text and HTML, reported as `TSCRAP003` in SARIF, and counted in
   `functions_failed_by_mutation_only`.
 - **Existing CRAP scores, coverage, and thresholds are unchanged.** The gate is
   additive: `FunctionScore::crap` and `coverage` mean exactly what they meant
   before, and a function that previously passed still passes the CRAP gate.
 - `FunctionScore::failed` includes the mutation-gate result, so report-level
-  `failed` and exit codes cover both gates. CRAP-only failures retain their existing rule.
+  `failed` and enforced exit codes cover both gates.
 - **Regression baselines cannot suppress mutation-gate failures.** Baseline
   snapshots hold CRAP scores only; a surviving or uncovered mutant always
   fails, in every scan, baseline or not.

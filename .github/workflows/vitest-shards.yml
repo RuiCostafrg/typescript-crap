@@ -83,4 +83,4 @@ jobs:
             "$RUNNER_TEMP/vitest-artifacts" "$run_dir/merged"
           target/debug/ts-crap --root "$FIXTURE" --coverage "$run_dir/native.json" \
             --include 'packages/*/src/**/*.{ts,tsx}' --include 'packages/ui/coverage-gaps/*.tsx' \
-            --threshold 4 --require-coverage
+            --threshold 4 --require-coverage --fail-on-violation

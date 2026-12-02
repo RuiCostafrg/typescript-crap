@@ -52,13 +52,21 @@ relabeling old imported evidence.
 
 ## Process and output behavior
 
+The bullets in this section describe released 3.x binaries. The unreleased
+direct CLI defaults to advisory scans. Add `--fail-on-violation` or set
+`TS_CRAP_FAIL_ON_VIOLATION=1` to keep exit-code-based automation working on
+upgrade. The Action and the coverage helper’s `--scan` mode still enforce
+the gate. Unfiltered report formats keep their existing contracts.
+
 - Exit **0**: a valid scan passed its effective gate; help/version also exit 0.
 - Exit **1**: a valid scan failed the score, regression, completeness, or empty gate.
 - Exit **2**: arguments, configuration, source, coverage, Git identity, or output
   publication failed. A collection helper also fails when its trusted child fails.
   Native collector child-exit propagation is documented separately in its guide.
-- JSON and SARIF machine output remains independent of human row filtering/sort/top
-  options. Reports are produced on valid gate failures. Input errors do not
+- Released 3.x JSON and SARIF are independent of human row navigation. In the
+  unreleased CLI, `--only-failing` filters function rows in JSON and XML while
+  preserving their report-level summaries. Reports are produced on valid gate
+  failures. Input errors do not
   replace existing reports or baselines with a partial result.
 - `--on-syntax-error report` (2.4.0) is opt-in; the default `fail` keeps the
   exit-2 abort and message. Report mode adds the JSON `syntax_errors` array (only

@@ -4,6 +4,7 @@ use crate::{
 };
 use anyhow::Result;
 use std::io::Write;
+mod json;
 mod sarif;
 
 pub fn terminal(s: &str) -> String {
@@ -72,7 +73,11 @@ pub fn render_to<W: Write>(
             sarif::write(report, &mut s)?;
         }
         Format::Json => {
-            serde_json::to_writer_pretty(&mut s, report)?;
+            if options.only_failing {
+                serde_json::to_writer_pretty(&mut s, &json::FailingReport(report))?;
+            } else {
+                serde_json::to_writer_pretty(&mut s, report)?;
+            }
             s.write_all(b"\n")?;
         }
         Format::Text => {
@@ -166,6 +171,9 @@ pub fn render_to<W: Write>(
                 )?;
             }
             for (index, f) in report.functions.iter().enumerate() {
+                if options.only_failing && !f.failed {
+                    continue;
+                }
                 write!(
                     s,
                     "  <function path=\"{}\" name=\"{}\" line=\"{}\" column=\"{}\" end-line=\"{}\" complexity=\"{}\" coverage=\"{}\" crap=\"{}\" failed=\"{}\"",

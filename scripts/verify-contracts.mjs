@@ -43,6 +43,7 @@ const coverage = {
 };
 const scan = (extra, expected = 0) => {
   const result = spawnSync(scanner, ["--root", temporary, "--format", "json", ...extra], {
+    env: { ...process.env, TS_CRAP_FAIL_ON_VIOLATION: "1" },
     encoding: "utf8",
   });
   assert.ifError(result.error);

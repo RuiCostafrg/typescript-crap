@@ -9,6 +9,7 @@ fn report_navigation_preserves_full_gate_and_machine_formats() {
     fs::write(dir.path().join("b.ts"), "function largest(a:boolean,b:boolean,c:boolean){if(a)return 1;if(b)return 2;if(c)return 3;return 4;}\nfunction tie(a:boolean,b:boolean){if(a)return 1;if(b)return 2;return 3;}\n").unwrap();
     let run = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(dir.path())
             .args(args)
@@ -45,11 +46,7 @@ fn report_navigation_preserves_full_gate_and_machine_formats() {
     assert!(html.contains("id=\"filter\""));
     assert!(html.find("id=\"filter\"") < html.find("<table>"));
     for format in ["json", "xml", "sarif"] {
-        for options in [
-            vec!["--top", "1"],
-            vec!["--only-failing"],
-            vec!["--sort", "crap"],
-        ] {
+        for options in [vec!["--top", "1"], vec!["--sort", "crap"]] {
             let mut args = vec!["--format", format];
             args.extend(options);
             let out = run(&args);
@@ -57,6 +54,22 @@ fn report_navigation_preserves_full_gate_and_machine_formats() {
             assert!(out.stdout.is_empty());
         }
     }
+    assert_eq!(
+        run(&["--format", "sarif", "--only-failing"]).status.code(),
+        Some(2)
+    );
+    let filtered = run(&["--format", "json", "--only-failing"]);
+    assert_eq!(filtered.status.code(), Some(1));
+    let filtered: serde_json::Value = serde_json::from_slice(&filtered.stdout).unwrap();
+    let functions = filtered["functions"].as_array().unwrap();
+    assert_eq!(functions.len(), 3);
+    assert!(functions.iter().all(|row| row["failed"] == true));
+    assert_eq!(filtered["failed"], true);
+    let xml = run(&["--format", "xml", "--only-failing"]);
+    assert_eq!(xml.status.code(), Some(1));
+    let xml = String::from_utf8(xml.stdout).unwrap();
+    assert_eq!(xml.matches("<function ").count(), 3);
+    assert!(!xml.contains("name=\"small\""));
     for args in [
         &["--top", "0"][..],
         &["--top", "-1"],
@@ -81,6 +94,30 @@ fn report_navigation_preserves_full_gate_and_machine_formats() {
 }
 
 #[test]
+fn reports_are_advisory_until_enforcement_is_requested() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("a.ts"), "function score(){return 1;}").unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env_remove("TS_CRAP_FAIL_ON_VIOLATION")
+            .arg("--root")
+            .arg(dir.path())
+            .args(["--threshold", "0", "--format", "json"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let advisory = run(&[]);
+    let enforced = run(&["--fail-on-violation"]);
+    assert_eq!(advisory.status.code(), Some(0));
+    assert_eq!(enforced.status.code(), Some(1));
+    assert_eq!(advisory.stdout, enforced.stdout);
+    let report: serde_json::Value = serde_json::from_slice(&advisory.stdout).unwrap();
+    assert_eq!(report["failed"], true);
+    assert_eq!(run(&["does-not-exist.ts"]).status.code(), Some(2));
+}
+
+#[test]
 fn syntax_diagnostics_escape_snippet_controls_and_emit_no_report() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
@@ -89,6 +126,7 @@ fn syntax_diagnostics_escape_snippet_controls_and_emit_no_report() {
     )
     .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(dir.path())
         .output()
@@ -115,6 +153,7 @@ fn json_xml_html_reports_contain_locations_scores_and_escape_user_source() {
     for format in ["json", "xml", "html"] {
         let output = dir.path().join(format!("report.{format}"));
         let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .args([
                 "--root",
                 dir.path().to_str().unwrap(),
@@ -193,6 +232,7 @@ fn output_creation_replacement_and_canonical_input_aliases() {
     for path in ["report.json", "nested/report.json"] {
         for _ in 0..2 {
             let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+                .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
                 .current_dir(root)
                 .args(["--root", ".", "--format", "json", "--output", path])
                 .output()
@@ -212,6 +252,7 @@ fn output_creation_replacement_and_canonical_input_aliases() {
     let coverage_text = r#"{"version":1,"files":{}}"#;
     fs::write(&coverage, coverage_text).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("--coverage")
@@ -224,6 +265,7 @@ fn output_creation_replacement_and_canonical_input_aliases() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("cannot overwrite coverage input"));
     assert_eq!(fs::read_to_string(coverage).unwrap(), coverage_text);
     let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("--output")
@@ -246,6 +288,7 @@ fn output_errors_are_not_quality_failures_and_inputs_are_not_overwritten() {
     fs::write(&source, text).unwrap();
     for output in [&source, &dir.path().join("missing/report.json")] {
         let out = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(dir.path())
             .arg("--output")
@@ -360,6 +403,7 @@ fn destination_alias_conflicts_are_rejected_before_any_publication() {
     let baseline = root.join("baseline.json");
     let run = |report: &std::path::Path, baseline: &std::path::Path| {
         Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(root)
             .arg("--output")
@@ -401,6 +445,7 @@ fn missing_destinations_through_directory_symlinks_conflict_before_publication()
     fs::create_dir(root.join("real")).unwrap();
     symlink(root.join("real"), root.join("alias")).unwrap();
     let result = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("--output")
@@ -434,6 +479,7 @@ fn both_destinations_protect_all_input_aliases_and_staging_failure_publishes_nei
             fs::hard_link(input, &alias).unwrap();
             let original = fs::read(input).unwrap();
             let mut command = Command::new(env!("CARGO_BIN_EXE_ts-crap"));
+            command.env("TS_CRAP_FAIL_ON_VIOLATION", "1");
             command
                 .arg("--root")
                 .arg(root)
@@ -456,6 +502,7 @@ fn both_destinations_protect_all_input_aliases_and_staging_failure_publishes_nei
     let old = root.join("old-baseline.json");
     fs::write(&old, "unchanged").unwrap();
     let result = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("--write-baseline")

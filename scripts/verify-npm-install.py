@@ -94,11 +94,15 @@ def workspace_files(manager, version, packages):
     return {}
 
 
-def run(command, cwd, expected=0, timeout=600):
+def run(command, cwd, expected=0, timeout=600, *, enforce_gate=True):
     executable = shutil.which(command[0])
     if executable is None:
         raise RuntimeError(f'{command[0]} is not installed')
     env = dict(os.environ, **ENVIRONMENT)
+    if enforce_gate:
+        env['TS_CRAP_FAIL_ON_VIOLATION'] = '1'
+    else:
+        env.pop('TS_CRAP_FAIL_ON_VIOLATION', None)
     # Audited: argument vectors built in this script from fixed package-manager
     # commands and local paths, never a shell or untrusted command text.
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit
@@ -178,7 +182,14 @@ def verify(manager, version, assets, packages, scan_root, work, target):
             raise ValueError(f'{manager} {command} --version printed {result.stdout!r}')
     run([*runner, 'ts-crap', '--root', str(scan_root), '--threshold', '20'], project)
     # Exit statuses pass through the launcher and the package manager unchanged.
-    run([*runner, 'ts-crap', '--root', str(scan_root), '--threshold', '1'], project, expected=1)
+    scan = [*runner, 'ts-crap', '--root', str(scan_root), '--threshold', '1', '--format', 'json']
+    enforced = run(scan, project, expected=1)
+    # Published scanners that predate advisory mode enforce the gate by default.
+    help_text = run([*runner, 'ts-crap', '--help'], project).stdout
+    expected_default = 0 if '--fail-on-violation' in help_text else 1
+    default = run(scan, project, expected=expected_default, enforce_gate=False)
+    if default.stdout != enforced.stdout or json.loads(default.stdout)['failed'] is not True:
+        raise ValueError(f'{manager}: the gate exit mode changed the reported violation')
     run([*runner, 'ts-crap', '--no-such-option'], project, expected=2)
     binary = Path(run([*NODE[manager], '-e', PRINT_BINARY], project).stdout)
     if binary.read_bytes() != expected:

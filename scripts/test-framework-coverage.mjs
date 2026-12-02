@@ -41,7 +41,13 @@ const INSTALL = { timeout: 600_000 };
 function run(command, args, expected = 0, env = {}, { timeout = 120_000 } = {}) {
   const result = spawnSync(command, args, {
     cwd: root,
-    env: { ...process.env, FIXTURE_PARTIAL: "", FIXTURE_FAIL: "", ...env },
+    env: {
+      ...process.env,
+      TS_CRAP_FAIL_ON_VIOLATION: "1",
+      FIXTURE_PARTIAL: "",
+      FIXTURE_FAIL: "",
+      ...env,
+    },
     encoding: "utf8",
     timeout,
     maxBuffer: 16 * 1024 * 1024,

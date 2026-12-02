@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 from pathlib import Path
 import subprocess
@@ -11,7 +12,8 @@ import zipfile
 
 
 def run(args, cwd, expected=0):
-    result=subprocess.run([str(a) for a in args],cwd=cwd,capture_output=True,text=True,timeout=90)
+    result=subprocess.run([str(a) for a in args],cwd=cwd,capture_output=True,text=True,timeout=90,
+                          env={**os.environ, 'TS_CRAP_FAIL_ON_VIOLATION': '1'})
     if result.returncode!=expected:
         raise RuntimeError(f'{args}: expected {expected}, got {result.returncode}\n{result.stdout}\n{result.stderr}')
     return result.stdout

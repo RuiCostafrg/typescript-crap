@@ -265,7 +265,8 @@ def measure(command, output, metrics, timeout=60, expected_status=0):
     with output.open('wb') as stdout:
         started = time.perf_counter()
         process = subprocess.Popen(['/usr/bin/time', '-q', '-f', '%M', '-o', str(metrics), *command],
-                                   stdout=stdout, stderr=subprocess.PIPE, start_new_session=True)
+                                   stdout=stdout, stderr=subprocess.PIPE, start_new_session=True,
+                                   env={**os.environ, 'TS_CRAP_FAIL_ON_VIOLATION': '1'})
         try:
             _, stderr = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:

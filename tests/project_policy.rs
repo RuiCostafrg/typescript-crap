@@ -50,6 +50,7 @@ fn dangling_default_policy_links_fail_closed_in_library_and_cli() {
         fs::write(&report, "old report").unwrap();
         fs::write(&baseline, "old baseline").unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(root)
             .arg("--output")
@@ -90,6 +91,7 @@ fn config(root: &Path, value: Value) {
 
 fn cli(root: &Path, args: &[&str], status: i32) -> Value {
     let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .args(["--format", "json"])
@@ -186,6 +188,7 @@ fn cli_rejects_invalid_boolean_overrides() {
     for flag in ["--require-coverage", "--fail-on-empty"] {
         for value in ["yes", "0", "null", ""] {
             let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+                .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
                 .arg("--root")
                 .arg(project.path())
                 .arg(format!("{flag}={value}"))
@@ -246,6 +249,7 @@ fn configured_gate_distinguishes_full_zero_missing_and_stale_evidence() {
     assert_eq!(cli(root, &args, 1)["completeness_failed"], true);
     fs::write(root.join("a.ts"), format!("{SOURCE}// changed\n")).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .args(args)
@@ -279,6 +283,7 @@ fn invalid_policy_is_rejected_even_when_cli_would_override_it() {
     ] {
         fs::write(root.join("ts-crap.json"), raw).unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+            .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
             .arg("--root")
             .arg(root)
             .args([
@@ -321,6 +326,7 @@ fn explicit_config_is_caller_relative_and_selection_precedence_is_preserved() {
     fs::write(caller.path().join("ts-crap.json"), "invalid caller config").unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ts-crap"));
     command
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .current_dir(caller.path())
         .arg("--root")
         .arg(root)
@@ -356,6 +362,7 @@ fn baseline_uses_resolved_threshold_and_cannot_suppress_configured_completeness(
     assert_eq!(snapshot["threshold"], 6.0);
     config(root, json!({"version":1,"threshold":5}));
     let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("--baseline")
@@ -408,6 +415,7 @@ fn excluded_directories_replace_the_default_list() {
     assert_eq!(paths(&cli(root, &[], 0)), ["src/a.ts", "src/build/b.ts"]);
     // An explicitly selected file in a still-excluded directory is an error, not a skip.
     let output = Command::new(env!("CARGO_BIN_EXE_ts-crap"))
+        .env("TS_CRAP_FAIL_ON_VIOLATION", "1")
         .arg("--root")
         .arg(root)
         .arg("src/dist/c.ts")

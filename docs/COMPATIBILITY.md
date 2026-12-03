@@ -66,7 +66,8 @@ existing contracts, and the report is the same in both modes.
 - Exit **2**: arguments, configuration, source, coverage, Git identity, or output
   publication failed. A collection helper also fails when its trusted child fails.
   Native collector child-exit propagation is documented separately in its guide.
-- `--sort` and `--top` apply only to text and HTML; other formats reject them. Since 4.0.0,
+- `--sort crap` and `--top` apply only to text and HTML; other formats reject them
+  (the default `--sort path` is accepted everywhere). Since 4.0.0,
   `--only-failing` filters function rows in JSON and XML while preserving their
   report-level summaries; SARIF rejects it. Reports are produced on valid gate
   failures. Input errors do not
@@ -193,7 +194,8 @@ mutator scope, run completeness, and the pinned source binding. A surviving or
 uncovered mutant fails an independent gate even below the CRAP threshold.
 `functions[].failed` and report `failed` include this gate; CRAP baselines cannot
 suppress it. Invalid or mismatched evidence exits 2; a valid gate failure exits
-1. Default output and exit behavior remain unchanged. SARIF adds `TSCRAP003`
+1 when enforcement is enabled (see [process and output behavior](#process-and-output-behavior))
+and 0 otherwise. Without `--mutation-report`, output and exit behavior are unchanged. SARIF adds `TSCRAP003`
 only with mutation evidence; CRAP-only findings retain `TSCRAP001`.
 
 This reader targets Oximut 1.0.0-rc.1's observed mutant-ID derivation because its

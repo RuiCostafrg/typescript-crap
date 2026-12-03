@@ -37,7 +37,8 @@ while 3.x rejects the unknown `--fail-on-violation` flag with exit 2.
 **No change needed** for:
 
 - The GitHub Action with `scan: true`. It sets `TS_CRAP_FAIL_ON_VIOLATION=1`,
-  so it enforces the gate with 4.0 and with any older `version:` input.
+  so it enforces the gate with 4.0 and with every older `version:` it accepts
+  (2.2.1 or newer).
 - The coverage helper's `--scan` mode, which also enforces the gate. The command
   it prints without `--scan` is a direct scan: add `--fail-on-violation` if you
   run it yourself in CI.

@@ -62,7 +62,7 @@ existing contracts, and the report is the same in both modes.
 - Exit **0**: a valid scan passed its effective gate, or failed it without
   enforcement enabled; help/version also exit 0.
 - Exit **1**: with enforcement enabled, a valid scan failed the score,
-  regression, completeness, or empty gate.
+  regression, completeness, empty, or mutation gate.
 - Exit **2**: arguments, configuration, source, coverage, Git identity, or output
   publication failed. A collection helper also fails when its trusted child fails.
   Native collector child-exit propagation is documented separately in its guide.

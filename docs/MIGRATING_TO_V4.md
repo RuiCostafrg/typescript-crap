@@ -57,9 +57,20 @@ while 3.x rejects the unknown `--fail-on-violation` flag with exit 2.
 
 ## Checking an upgraded pipeline
 
-Run the CI command once with a threshold every function exceeds and confirm
-the job fails:
+Add `--threshold 0` to your existing CI scan command, keeping whatever
+enforcement it already uses (`--fail-on-violation` or
+`TS_CRAP_FAIL_ON_VIOLATION=1`). Every function scores above 0, so run the job
+once and confirm that it fails. If it passes, the job is still advisory. Then
+remove `--threshold 0`.
+
+For example, if the CI step runs:
 
 ```sh
-ts-crap --root . --threshold 0 --fail-on-violation; echo "exit=$?"   # expect exit=1
+ts-crap --root . --coverage coverage.json --require-coverage --fail-on-violation
+```
+
+run this once and expect the step to fail with exit 1:
+
+```sh
+ts-crap --root . --coverage coverage.json --require-coverage --fail-on-violation --threshold 0
 ```

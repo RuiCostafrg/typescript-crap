@@ -1,8 +1,9 @@
-# The 3.x compatibility contract
+# The 4.x compatibility contract
 
-This contract applies starting with ts-crap 3.0.0. It continues the 2.x
-contract unchanged for the CLI, helpers, schemas, and every serialized document;
-3.0 changed only the Rust library API (see [the 3.0 migration guide](MIGRATING_TO_V3.md)). The CLI, helper bundle, and
+This contract applies starting with ts-crap 4.0.0. It continues the 3.x
+contract except for the direct CLI's exit status on a failed gate, which is
+now opt-in (see [the 4.0 migration guide](MIGRATING_TO_V4.md)). The Rust library
+API, helpers, schemas, and unfiltered serialized documents are unchanged. The CLI, helper bundle, and
 schemas are versioned together. Install helpers from the exact same release as
 the scanner. Native coverage, configuration, baseline, and JSON report documents currently use independent integer schema version **1**.
 
@@ -52,20 +53,23 @@ relabeling old imported evidence.
 
 ## Process and output behavior
 
-The bullets in this section describe released 3.x binaries. The unreleased
-direct CLI defaults to advisory scans. Add `--fail-on-violation` or set
-`TS_CRAP_FAIL_ON_VIOLATION=1` to keep exit-code-based automation working on
-upgrade. The Action and the coverage helper’s `--scan` mode still enforce
-the gate. Unfiltered report formats keep their existing contracts.
+Direct CLI scans are advisory by default (since 4.0.0). Enforcement is enabled
+by `--fail-on-violation` or by `TS_CRAP_FAIL_ON_VIOLATION` set to exactly `1`;
+there is no configuration-file key. The Action and the coverage helper’s
+`--scan` mode always enforce the gate. Unfiltered report formats keep their
+existing contracts, and the report is the same in both modes.
 
-- Exit **0**: a valid scan passed its effective gate; help/version also exit 0.
-- Exit **1**: a valid scan failed the score, regression, completeness, or empty gate.
+- Exit **0**: a valid scan passed its effective gate, or failed it without
+  enforcement enabled; help/version also exit 0.
+- Exit **1**: with enforcement enabled, a valid scan failed the score,
+  regression, completeness, empty, or mutation gate.
 - Exit **2**: arguments, configuration, source, coverage, Git identity, or output
   publication failed. A collection helper also fails when its trusted child fails.
   Native collector child-exit propagation is documented separately in its guide.
-- Released 3.x JSON and SARIF are independent of human row navigation. In the
-  unreleased CLI, `--only-failing` filters function rows in JSON and XML while
-  preserving their report-level summaries. Reports are produced on valid gate
+- `--sort crap` and `--top` apply only to text and HTML; other formats reject them
+  (the default `--sort path` is accepted everywhere). Since 4.0.0,
+  `--only-failing` filters function rows in JSON and XML while preserving their
+  report-level summaries; SARIF rejects it. Reports are produced on valid gate
   failures. Input errors do not
   replace existing reports or baselines with a partial result.
 - `--on-syntax-error report` (2.4.0) is opt-in; the default `fail` keeps the
@@ -88,8 +92,9 @@ the gate. Unfiltered report formats keep their existing contracts.
 
 ## Input documents and migration
 
-See [upgrading to 3.0](MIGRATING_TO_V3.md) for the current (Rust API only)
-migration, [upgrading from v1](MIGRATING_TO_V2.md) for the 2.0 behavior changes, or
+See [upgrading to 4.0](MIGRATING_TO_V4.md) for the current (CLI exit status)
+migration, [upgrading to 3.0](MIGRATING_TO_V3.md) for the Rust API change,
+[upgrading from v1](MIGRATING_TO_V2.md) for the 2.0 behavior changes, or
 [upgrading from v0.4.0](MIGRATING_TO_V1.md) for the earlier CLI/Rust migration.
 
 [Versioned JSON Schemas](../schemas/README.md) cover config, native coverage,
@@ -189,7 +194,8 @@ mutator scope, run completeness, and the pinned source binding. A surviving or
 uncovered mutant fails an independent gate even below the CRAP threshold.
 `functions[].failed` and report `failed` include this gate; CRAP baselines cannot
 suppress it. Invalid or mismatched evidence exits 2; a valid gate failure exits
-1. Default output and exit behavior remain unchanged. SARIF adds `TSCRAP003`
+1 when enforcement is enabled (see [process and output behavior](#process-and-output-behavior))
+and 0 otherwise. Without `--mutation-report`, output and exit behavior are unchanged. SARIF adds `TSCRAP003`
 only with mutation evidence; CRAP-only findings retain `TSCRAP001`.
 
 This reader targets Oximut 1.0.0-rc.1's observed mutant-ID derivation because its

@@ -14,7 +14,7 @@
     "@babel/preset-typescript": "8.0.7",
     "@swc/core": "1.16.22",
     "@swc/jest": "0.2.39",
-    "@vitest/coverage-istanbul": "5.1.1",
+    "@vitest/coverage-istanbul": "5.1.2",
     "@vitest/coverage-v8": "5.1.1",
     "babel-jest": "30.5.2",
     "istanbul-lib-coverage": "3.2.2",

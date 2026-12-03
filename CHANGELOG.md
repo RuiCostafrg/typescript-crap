@@ -1,19 +1,35 @@
 # Changelog
 
-## Unreleased
+## 4.0.0 — 2026-12-03
+
+Major release for the direct CLI's exit status. A direct `ts-crap` scan now
+reports a failed quality gate without failing the command. CI jobs that call
+the CLI directly must add `--fail-on-violation` (or set
+`TS_CRAP_FAIL_ON_VIOLATION=1`) to keep failing on violations. The GitHub
+Action and the coverage helper's `--scan` mode still enforce the gate, and the
+Rust library API, configuration, schemas, baselines, and unfiltered reports
+are unchanged. See [the 4.0 migration guide](docs/MIGRATING_TO_V4.md).
 
 ### Breaking (CLI exit status)
 
-- Direct CLI scans are advisory by default. Add `--fail-on-violation` or set
-  `TS_CRAP_FAIL_ON_VIOLATION=1` for exit 1 on a failed gate. The setup Action
-  and coverage helper scan mode continue to enforce the gate.
+- Direct CLI scans are advisory by default: a valid scan that fails the gate
+  exits 0. Add `--fail-on-violation` or set `TS_CRAP_FAIL_ON_VIOLATION=1` for
+  exit 1 on a failed gate. Exit 2 for invalid input and scan errors is
+  unchanged. The GitHub Action and the coverage helper's `--scan` mode continue
+  to enforce the gate. (#144)
 
 ### Added
 
-- `--only-failing` filters function rows in JSON and XML as well as text and HTML.
-
+- `--only-failing` filters function rows in JSON and XML as well as text and
+  HTML. Report-level summaries still describe the full selection, and SARIF
+  rejects the option. (#144)
 - The CLI can compare against a reviewed baseline and write a new snapshot of
-  the current absolute scores in the same scan.
+  the current absolute scores in the same scan. (#143)
+
+### Changed
+
+- The GitHub Action uploads SARIF with `github/codeql-action/upload-sarif`
+  4.39.5 (was 4.39.4). Release binaries build with clap 4.6.10. (#158)
 
 ## 3.0.1 — 2026-11-29
 

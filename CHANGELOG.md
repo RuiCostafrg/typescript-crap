@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.0 — 2026-12-03
+## 4.0.0 — 2026-12-07
 
 Major release for the direct CLI's exit status. A direct `ts-crap` scan now
 reports a failed quality gate without failing the command. CI jobs that call
@@ -30,6 +30,13 @@ are unchanged. See [the 4.0 migration guide](docs/MIGRATING_TO_V4.md).
 
 - The GitHub Action uploads SARIF with `github/codeql-action/upload-sarif`
   4.39.5 (was 4.39.4). Release binaries build with clap 4.6.10. (#158)
+
+### Security
+
+- Release binaries build with serde_json 1.0.157 (was 1.0.154), which fixes
+  RUSTSEC-2026-0650 (stack overflow when parsing a deeply nested `Value` from
+  untrusted input) and RUSTSEC-2026-0649 (`RawValue` deserialized from a map
+  skipped JSON validation).
 
 ## 3.0.1 — 2026-11-29
 

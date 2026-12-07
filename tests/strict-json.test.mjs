@@ -25,7 +25,7 @@ test("valid values agree with JSON.parse and malformed grammar is rejected", () 
     "[]",
     "{}",
     '{"a":{"x":1},"b":{"x":2},"array":[1,2,{"x":3}]}',
-    '{"quote\\\"colon:":"{},:\\\"", "\\u0062": [false,null,"\\\\"]}',
+    '{"quote\\"colon:":"{},:\\"", "\\u0062": [false,null,"\\\\"]}',
     '{"__proto__":{},"constructor":42}',
     ' {"😀":1,"é":2}\n',
   ])

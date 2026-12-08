@@ -66,6 +66,17 @@ impl Destinations {
     }
 }
 
+/// A key equal for paths that differ only by letter case. UTF-8 paths fold
+/// with Unicode lowercase; other paths fold ASCII letters in their raw bytes,
+/// so distinct non-UTF-8 names never collapse together. The two kinds cannot
+/// collide: the first is always valid UTF-8 and the second never is.
+fn case_folded(path: &Path) -> Vec<u8> {
+    match path.to_str() {
+        Some(text) => text.to_lowercase().into_bytes(),
+        None => path.as_os_str().as_encoded_bytes().to_ascii_lowercase(),
+    }
+}
+
 // Resolve existing ancestors too, so two absent destinations through different
 // directory aliases still conflict. No filesystem identity is cached between checks.
 fn location(path: &Path) -> Result<PathBuf> {
@@ -122,6 +133,10 @@ impl<'a> DestinationPlan<'a> {
             })
             .collect::<Result<Vec<_>>>()?;
         let mut locations = BTreeSet::new();
+        // Destinations that differ only by case are one file on case-insensitive
+        // filesystems (macOS and Windows defaults) even while both are absent, so
+        // they are rejected everywhere.
+        let mut folded = BTreeSet::new();
         let mut destinations = Destinations::default();
         for &path in &self.destinations {
             if typescript(path) {
@@ -150,6 +165,7 @@ impl<'a> DestinationPlan<'a> {
             let location = location(path)?;
             let handle = existing.as_ref().map(|(handle, _)| handle);
             if !locations.insert(location.clone())
+                || !folded.insert(case_folded(&location))
                 || handle.is_some_and(|handle| destinations.handles.contains(handle))
             {
                 bail!("baseline and report destinations must differ");

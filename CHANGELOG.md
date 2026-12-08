@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `--report FORMAT=PATH` writes an additional complete report from the same
+  scan and can be repeated, so a pipeline that needs SARIF for code scanning
+  and HTML or JSON as an artifact runs the scan once. Navigation options shape
+  only the primary report. It also works in the GitHub Action's `args`,
+  including with `sarif: true`.
+
 ## 4.0.0 — 2026-12-08
 
 Major release for the direct CLI's exit status. A direct `ts-crap` scan now

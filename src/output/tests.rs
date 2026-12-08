@@ -243,3 +243,40 @@ fn typescript_names_are_matched_on_bytes_including_non_utf8_names() {
         assert_eq!(super::typescript(path), expected, "{name:?}");
     }
 }
+
+#[test]
+fn destinations_that_differ_only_by_case_are_rejected_even_when_absent() {
+    let root = tempfile::tempdir().unwrap();
+    let lower = root.path().join("report.json");
+    let upper = root.path().join("Report.JSON");
+    let in_upper_directory = root.path().join("Sub").join("a.json");
+    let in_lower_directory = root.path().join("sub").join("a.json");
+    for (first, second) in [(&lower, &upper), (&in_upper_directory, &in_lower_directory)] {
+        let error = super::DestinationPlan::new(root.path(), vec![first, second], vec![])
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("must differ"), "{error}");
+    }
+    let other = root.path().join("report.xml");
+    assert!(super::DestinationPlan::new(root.path(), vec![&lower, &other], vec![]).is_ok());
+}
+
+#[cfg(unix)]
+#[test]
+fn case_folding_keeps_distinct_non_utf8_names_apart() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::Path};
+    let name = |bytes: &[u8]| Path::new(OsStr::from_bytes(bytes)).to_path_buf();
+    let (first, second) = (name(b"a\xff.json"), name(b"a\xfe.json"));
+    assert_ne!(super::case_folded(&first), super::case_folded(&second));
+    assert_eq!(
+        super::case_folded(&name(b"A\xff.JSON")),
+        super::case_folded(&first)
+    );
+    assert_eq!(
+        super::case_folded(Path::new("Rapport-É.json")),
+        super::case_folded(Path::new("rapport-é.json"))
+    );
+    let root = tempfile::tempdir().unwrap();
+    let (first, second) = (root.path().join(&first), root.path().join(&second));
+    assert!(super::DestinationPlan::new(root.path(), vec![&first, &second], vec![]).is_ok());
+}

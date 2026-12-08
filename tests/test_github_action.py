@@ -659,6 +659,13 @@ class ActionScripts(unittest.TestCase):
         self.assertEqual(self.scan_calls(), [
             ['--format', 'sarif', '--output', report, '--threshold', '5', '--', '--output', '-o dir']])
 
+    def test_sarif_scan_passes_additional_reports_to_the_same_run(self):
+        result = self.scan('--report=html=crap.html\n--report\njson=crap.json', 'true')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = self.outputs()['sarif-file']
+        self.assertEqual(self.scan_calls(), [
+            ['--format', 'sarif', '--output', report, '--report=html=crap.html', '--report', 'json=crap.json']])
+
     def test_paths_containing_option_words_are_single_arguments(self):
         result = self.scan('src/my --output dir', 'true')
         self.assertEqual(result.returncode, 0, result.stderr)

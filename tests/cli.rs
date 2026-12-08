@@ -928,3 +928,207 @@ fn compares_and_writes_an_absolute_baseline_in_one_scan() {
     assert_eq!(same.status.code(), Some(2), "{same:?}");
     assert_eq!(fs::read(old).unwrap(), seed_bytes);
 }
+
+const FORMATS: [&str; 5] = ["text", "json", "xml", "html", "sarif"];
+
+#[test]
+fn one_scan_writes_every_requested_report_byte_identical_to_separate_scans() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name);
+    let mut args = vec!["--format".to_owned(), "json".to_owned()];
+    for format in FORMATS {
+        args.push("--report".to_owned());
+        args.push(format!(
+            "{format}={}",
+            path(&format!("all.{format}")).display()
+        ));
+    }
+    let combined = run(&args.iter().map(String::as_str).collect::<Vec<_>>());
+    // The gate result and the primary (stdout) report are unchanged by --report.
+    let alone = run(&["--format", "json"]);
+    assert_eq!(combined.status.code(), Some(1), "{combined:?}");
+    assert_eq!(combined.stdout, alone.stdout);
+    assert!(combined.stderr.is_empty(), "{combined:?}");
+    for format in FORMATS {
+        let single = path(&format!("single.{format}"));
+        let separate = run(&["--format", format, "--output", single.to_str().unwrap()]);
+        assert_eq!(separate.status.code(), Some(1), "{format}: {separate:?}");
+        assert_eq!(
+            fs::read(path(&format!("all.{format}"))).unwrap(),
+            fs::read(&single).unwrap(),
+            "{format}"
+        );
+    }
+}
+
+#[test]
+fn reports_are_complete_whatever_the_primary_output_navigation() {
+    let dir = tempfile::tempdir().unwrap();
+    let primary = dir.path().join("top.txt");
+    let json = dir.path().join("all.json");
+    let sarif = dir.path().join("all.sarif");
+    // --only-failing alone would reject SARIF, and --sort/--top would reject
+    // JSON; neither applies to --report files.
+    let out = run(&[
+        "--only-failing",
+        "--sort",
+        "crap",
+        "--top",
+        "1",
+        "--output",
+        primary.to_str().unwrap(),
+        "--report",
+        &format!("json={}", json.display()),
+        "--report",
+        &format!("sarif={}", sarif.display()),
+    ]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(out.stdout.is_empty(), "{out:?}");
+    let full = run(&["--format", "json"]);
+    assert_eq!(fs::read(&json).unwrap(), full.stdout);
+    assert_eq!(
+        fs::read(&sarif).unwrap(),
+        run(&["--format", "sarif"]).stdout
+    );
+    let navigated = run(&["--only-failing", "--sort", "crap", "--top", "1"]);
+    assert_eq!(fs::read(&primary).unwrap(), navigated.stdout);
+    let functions = json_value(&fs::read(&json).unwrap())["functions"]
+        .as_array()
+        .unwrap()
+        .len();
+    assert!(
+        functions > 1,
+        "fixture must have several functions: {functions}"
+    );
+}
+
+#[test]
+fn reports_and_a_baseline_come_from_the_same_scan() {
+    let dir = tempfile::tempdir().unwrap();
+    let baseline = dir.path().join("baseline.json");
+    let report = dir.path().join("report.html");
+    let out = run(&[
+        "--write-baseline",
+        baseline.to_str().unwrap(),
+        "--report",
+        &format!("html={}", report.display()),
+    ]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let alone = dir.path().join("alone.json");
+    assert_eq!(
+        run(&["--write-baseline", alone.to_str().unwrap()])
+            .status
+            .code(),
+        Some(1)
+    );
+    assert_eq!(fs::read(&baseline).unwrap(), fs::read(&alone).unwrap());
+    assert_eq!(
+        fs::read(&report).unwrap(),
+        run(&["--format", "html"]).stdout
+    );
+}
+
+#[test]
+fn malformed_report_targets_are_usage_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("r.json");
+    let named = format!("json={}", file.display());
+    for (spec, message) in [
+        ("r.json", "expected FORMAT=PATH"),
+        ("junit=r.xml", "unknown report format `junit`"),
+        ("JSON=r.json", "unknown report format `JSON`"),
+        ("json=", "report path must not be empty"),
+    ] {
+        let out = run(&["--report", spec, "--report", &named]);
+        assert_eq!(out.status.code(), Some(2), "{spec}: {out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains(message),
+            "{spec}: {out:?}"
+        );
+        assert!(out.stdout.is_empty(), "{spec}: {out:?}");
+        assert!(!file.exists(), "{spec}");
+    }
+    // A path may itself contain `=`: only the first one separates the format.
+    let odd = dir.path().join("a=b.json");
+    let out = run(&["--report", &format!("json={}", odd.display())]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert_eq!(fs::read(&odd).unwrap(), run(&["--format", "json"]).stdout);
+}
+
+#[test]
+fn report_destinations_must_differ_and_never_overwrite_inputs() {
+    let dir = project(&[("a.ts", "export function f(){return 1;}")]);
+    let report = dir.path().join("report.json");
+    let other = dir.path().join("other.xml");
+    let coverage = dir.path().join("coverage.json");
+    fs::write(&coverage, "previous coverage").unwrap();
+    let report_spec = format!("json={}", report.display());
+    let cases: Vec<Vec<String>> = vec![
+        // Two reports, or a report and the primary output, sharing a file.
+        vec![
+            "--report".into(),
+            report_spec.clone(),
+            "--report".into(),
+            format!("xml={}", report.display()),
+        ],
+        vec![
+            "--output".into(),
+            report.display().to_string(),
+            "--report".into(),
+            format!("xml={}", dir.path().join(".").join("report.json").display()),
+        ],
+        vec![
+            "--write-baseline".into(),
+            report.display().to_string(),
+            "--report".into(),
+            report_spec.clone(),
+        ],
+        // A report over an input or a TypeScript source.
+        vec![
+            "--coverage".into(),
+            coverage.display().to_string(),
+            "--report".into(),
+            format!("json={}", coverage.display()),
+            "--report".into(),
+            format!("xml={}", other.display()),
+        ],
+        vec![
+            "--report".into(),
+            format!("text={}", dir.path().join("a.ts").display()),
+            "--report".into(),
+            format!("xml={}", other.display()),
+        ],
+    ];
+    let reasons = [
+        "must differ",
+        "must differ",
+        "must differ",
+        "cannot overwrite",
+        "cannot overwrite",
+    ];
+    for (args, reason) in cases.iter().zip(reasons) {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let out = at(dir.path(), &args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}: {out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains(reason),
+            "{args:?}: {out:?}"
+        );
+        assert!(out.stdout.is_empty(), "{args:?}: {out:?}");
+        // Nothing is published when any destination is rejected.
+        assert!(!report.exists(), "{args:?}");
+        assert!(!other.exists(), "{args:?}");
+        assert_eq!(fs::read_to_string(&coverage).unwrap(), "previous coverage");
+        assert_eq!(
+            fs::read_to_string(dir.path().join("a.ts")).unwrap(),
+            "export function f(){return 1;}"
+        );
+    }
+    let out = at(dir.path(), &["--report", &report_spec]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(report.exists());
+}
+
+fn json_value(bytes: &[u8]) -> serde_json::Value {
+    serde_json::from_slice(bytes).unwrap()
+}

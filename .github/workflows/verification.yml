@@ -54,5 +54,5 @@ jobs:
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-semver-checks@0.51.0
-      - name: Preserve the released v3 Rust API
-        run: cargo semver-checks --baseline-rev v3.0.0 --release-type patch
+      - name: Preserve the released v4 Rust API
+        run: cargo semver-checks --baseline-rev v4.0.0 --release-type patch

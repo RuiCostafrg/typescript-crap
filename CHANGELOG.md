@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.0.0 — 2026-12-07
+## 4.0.0 — 2026-12-08
 
 Major release for the direct CLI's exit status. A direct `ts-crap` scan now
 reports a failed quality gate without failing the command. CI jobs that call

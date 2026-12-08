@@ -5,6 +5,7 @@ use crate::{
 use anyhow::Result;
 use std::io::Write;
 mod json;
+mod junit;
 mod sarif;
 
 pub fn terminal(s: &str) -> String {
@@ -59,6 +60,10 @@ fn presentation_rows<'a>(
         rows.truncate(top);
     }
     rows
+}
+
+pub fn junit_to<W: Write>(report: &Report, writer: W) -> Result<()> {
+    junit::write(report, writer)
 }
 
 pub fn render_to<W: Write>(

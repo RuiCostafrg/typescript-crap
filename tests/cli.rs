@@ -549,7 +549,7 @@ fn job_counts_give_identical_reports_baselines_and_exit_codes_in_every_format() 
         .map(|(name, _)| name.as_str())
         .collect();
     assert_eq!(broken.len(), 5);
-    for format in ["text", "json", "xml", "html", "sarif"] {
+    for format in ["text", "json", "xml", "html", "sarif", "junit"] {
         // Baselines are format-independent: one format is enough for them.
         let variants: &[&str] = if format == "json" {
             &["syntax-report", "baseline"]
@@ -825,7 +825,7 @@ fn stdout_reports_match_output_files_whether_staged_on_disk_or_in_memory() {
     let dir = tempfile::tempdir().unwrap();
     // An unusable temporary directory makes the CLI hold stdout in memory.
     let missing = dir.path().join("no-such-temp-dir");
-    for format in ["text", "json", "xml", "html", "sarif"] {
+    for format in ["text", "json", "xml", "html", "sarif", "junit"] {
         let output = dir.path().join(format!("report.{format}"));
         let written = run(&["--format", format, "--output", output.to_str().unwrap()]);
         assert_eq!(written.status.code(), Some(1), "{written:?}");
@@ -929,7 +929,7 @@ fn compares_and_writes_an_absolute_baseline_in_one_scan() {
     assert_eq!(fs::read(old).unwrap(), seed_bytes);
 }
 
-const FORMATS: [&str; 5] = ["text", "json", "xml", "html", "sarif"];
+const FORMATS: [&str; 6] = ["text", "json", "xml", "html", "sarif", "junit"];
 
 #[test]
 fn one_scan_writes_every_requested_report_byte_identical_to_separate_scans() {
@@ -1035,7 +1035,7 @@ fn malformed_report_targets_are_usage_errors() {
     let named = format!("json={}", file.display());
     for (spec, message) in [
         ("r.json", "expected FORMAT=PATH"),
-        ("junit=r.xml", "unknown report format `junit`"),
+        ("yaml=r.yml", "unknown report format `yaml`"),
         ("JSON=r.json", "unknown report format `JSON`"),
         ("json=", "report path must not be empty"),
     ] {

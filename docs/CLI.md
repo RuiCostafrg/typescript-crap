@@ -29,6 +29,7 @@ ts-crap --root /path/to/project src --diff origin/main
 ts-crap --root /path/to/project --format json --output report.json
 ts-crap --root /path/to/project --format xml --output report.xml
 ts-crap --root /path/to/project --format html --output report.html
+ts-crap --root /path/to/project --format junit --output crap-junit.xml
 
 # Several reports from one scan: text on stdout, plus SARIF and HTML files
 ts-crap --root /path/to/project \
@@ -43,7 +44,7 @@ fails; input/processing errors instead produce stderr and no new report.
 Do not reuse an existing report after a failed command—check its exit code.
 
 `--report FORMAT=PATH` (repeatable) writes another report from the same scan,
-in `text`, `json`, `xml`, `html` or `sarif`, so a pipeline that needs several
+in `text`, `json`, `xml`, `html`, `sarif` or `junit`, so a pipeline that needs several
 formats parses, scores and gates the project once. Each file is identical to
 `--format FORMAT --output PATH` without navigation options: `--only-failing`,
 `--sort` and `--top` shape only the primary report (stdout or `--output`), and
@@ -67,7 +68,8 @@ enabled. JSON keeps mutation rows aligned with the visible function rows.
 Text and HTML also support descending `--sort crap` and positive `--top N`.
 Filtering happens before sorting and limiting. The full selection determines
 gate results, completeness counts, totals, and written baselines. SARIF
-reports findings and rejects `--only-failing`, `--top`, and `--sort crap`.
+reports findings and rejects `--only-failing`, `--top`, and `--sort crap`, and
+so does JUnit (`--sort path`, the default, is accepted by both).
 
 Standalone HTML includes a path/function search and an “Only failing” checkbox.
 Search is literal and case-insensitive; both controls combine. All rows remain
@@ -342,3 +344,32 @@ percent-encoded URIs and function fingerprints. Upload it with your
 repository's SARIF integration; output does not change gate exit codes. Text
 and error diagnostics escape controls and bidirectional formatting
 characters; JSON retains raw values for machine readers.
+
+## JUnit XML
+
+`--format junit --output crap-junit.xml` (or `--report junit=crap-junit.xml`)
+writes the complete report as JUnit XML for CI test-report views such as
+GitLab's `artifacts:reports:junit`, Jenkins, Azure Pipelines and the JUnit
+reporter actions. One `ts-crap` test suite holds a test case for each selected
+function (class name: its path; name: `function (line:column)`), one named
+`parse` for each file not scored under `--on-syntax-error report`, and a
+`coverage completeness` case. A test case fails exactly where SARIF reports a
+result, with the same `TSCRAP001`, `TSCRAP002` or `TSCRAP003` rule ID as the
+failure type. A function a baseline accepts passes unless mutation evidence
+fails it, since baselines never suppress the mutation gate (`TSCRAP003`). Suite properties record
+the threshold, files scanned and gate result. The format does not change gate
+exit codes. A primary JUnit report rejects `--only-failing`, `--sort crap` and
+`--top`; a `--report junit=PATH` file ignores them and is always complete. Library callers
+use `ts_crap::render_junit_to`.
+
+```yaml
+# GitLab CI: the gate fails the job, and the report is uploaded either way.
+crap:
+  script:
+    - ts-crap --root . --coverage coverage.json --fail-on-violation
+      --report junit=crap-junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: crap-junit.xml
+```

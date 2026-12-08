@@ -247,7 +247,7 @@ report totals, an incomplete-selection note, and up to 20 failing functions
 with the highest CRAP scores. It comes from a JSON report of the same scan
 (`--report json=` into the runner's temporary directory), so it needs ts-crap
 4.1.0 or newer and `python3`; with an older `version` the scan runs without a
-summary. File and function names are written as literal text, so a pull
+summary. File and function names are written as code spans, so a pull
 request cannot add links, images or HTML to the summary. Set
 `job-summary: false` to turn it off. Other outputs: `version`, `target`,
 `bin-dir`, `executable`, `helpers-dir` and `sarif-file`. For coverage-gated

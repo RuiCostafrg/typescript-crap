@@ -38,6 +38,10 @@ def number(value):
     return rendered[:-2] if rendered.endswith('.0') else rendered
 
 
+def count(number, noun):
+    return f'{number} {noun}' if number == 1 else f'{number} {noun}s'
+
+
 def lines(report):
     failing = [(index, f) for index, f in enumerate(report['functions']) if f['failed']]
     mutation = (report.get('mutation') or {}).get('functions')
@@ -49,13 +53,13 @@ def lines(report):
         '| Threshold | Files | Functions | Failing | Missing coverage |',
         '| ---: | ---: | ---: | ---: | --- |',
         f"| {number(threshold)} | {report['files_scanned']} | {len(report['functions'])} "
-        f"| {len(failing)} | {report['files_missing_coverage']} files, "
-        f"{report['functions_missing_coverage']} functions |",
+        f"| {len(failing)} | {count(report['files_missing_coverage'], 'file')}, "
+        f"{count(report['functions_missing_coverage'], 'function')} |",
     ]
     syntax_errors = report.get('syntax_errors') or []
     if report['completeness_failed']:
         out += ['', '**Incomplete selection:** the completeness gate failed'
-                + (f'; {len(syntax_errors)} files were not scored because of syntax errors.'
+                + (f'; {count(len(syntax_errors), "file")} not scored because of syntax errors.'
                    if syntax_errors else '.')]
     if failing:
         failing.sort(key=lambda item: (-item[1]['crap'], item[1]['path'], item[1]['line']))
@@ -71,7 +75,7 @@ def lines(report):
             out.append(f"| {text(f['name'])} | {text(f['path'])}:{f['line']} "
                        f"| {f['complexity']} | {f['coverage'] * 100:.1f}% | {crap} |")
         if len(failing) > TOP:
-            out += ['', f'{len(failing) - TOP} more failing functions are in the full report.']
+            out += ['', f"{count(len(failing) - TOP, 'more failing function')} in the full report."]
     return out
 
 

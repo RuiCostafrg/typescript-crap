@@ -969,7 +969,7 @@ class JobSummary(unittest.TestCase):
                          '## ts-crap: CRAP gate passed :white_check_mark:\n\n'
                          '| Threshold | Files | Functions | Failing | Missing coverage |\n'
                          '| ---: | ---: | ---: | ---: | --- |\n'
-                         '| 30.5 | 2 | 1 | 0 | 1 files, 3 functions |\n\n')
+                         '| 30.5 | 2 | 1 | 0 | 1 file, 3 functions |\n\n')
 
     def test_untrusted_names_render_literally_as_code(self):
         cases = [
@@ -1002,7 +1002,7 @@ class JobSummary(unittest.TestCase):
         rows = [line for line in summary.splitlines() if line.startswith('| `f') or line.startswith('| `tie')]
         self.assertEqual([row.split(' | ')[0][3:-1] for row in rows],
                          ['f24', 'tie'] + [f'f{index:02}' for index in range(23, 5, -1)])
-        self.assertTrue(summary.endswith('\n\n6 more failing functions are in the full report.\n\n'), summary)
+        self.assertTrue(summary.endswith('\n\n6 more failing functions in the full report.\n\n'), summary)
 
     def test_incomplete_selection_and_mutation_only_failures_are_called_out(self):
         report = json_report([function('mutated', 2.0, coverage=1.0), function('both', 12.0)],
@@ -1011,7 +1011,7 @@ class JobSummary(unittest.TestCase):
                              mutation={'functions': [{'failed': True}, {'failed': True}]})
         summary = self.render(report)
         self.assertIn('\n\n**Incomplete selection:** the completeness gate failed; '
-                      '1 files were not scored because of syntax errors.\n', summary)
+                      '1 file not scored because of syntax errors.\n', summary)
         self.assertIn('| `both` | `src/a.ts`:1 | 3 | 50.0% | 12.000 |', summary)
         self.assertIn('| `mutated` | `src/a.ts`:1 | 3 | 100.0% | 2.000 (mutation) |', summary)
         # Rows without mutation evidence are not marked and do not fail the summary.

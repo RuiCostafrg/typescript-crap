@@ -192,6 +192,8 @@ fn code_quality_rejects_navigation_but_complete_reports_ignore_it() {
         &fixture(),
         &[
             "--only-failing",
+            "--sort",
+            "crap",
             "--top",
             "1",
             "--report",

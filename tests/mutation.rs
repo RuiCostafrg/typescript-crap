@@ -1002,6 +1002,20 @@ fn all_formats_agree_on_the_mutation_gate() {
         findings[0]["partialFingerprints"]["function/v1"],
         report.functions[2].identity.to_string().to_string()
     );
+
+    let mut junit = Vec::new();
+    ts_crap::render_junit_to(&report, &mut junit).unwrap();
+    let junit = String::from_utf8(junit).unwrap();
+    assert!(junit.contains("tests=\"4\" failures=\"1\""), "{junit}");
+    assert!(
+        junit.contains(&format!(
+            "<testcase classname=\"{SUBJECT}\" name=\"uncalled ({}:{})\" file=\"{SUBJECT}\" line=\"{}\">\n      \
+             <failure type=\"TSCRAP003\" message=\"1 surviving and 0 uncovered mutants; mutation gate failed \
+             (CRAP {:.3}, threshold 10)\">",
+            function.line, function.column, function.line, function.crap
+        )),
+        "{junit}"
+    );
 }
 
 #[test]

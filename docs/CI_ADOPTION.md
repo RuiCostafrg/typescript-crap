@@ -204,7 +204,8 @@ paths or function names in a PR cannot forge annotations. In that mode, `--forma
 `--output`, `-o`, `--only-failing`, `--sort` and `--top`
 are rejected before `--`. `--report FORMAT=PATH` is still accepted, so an
 `args` line such as `--report=html=crap.html` also writes a complete HTML report
-from the same scan for an artifact. `upload-sarif: true` uploads the report to code
+from the same scan for an artifact (or `--report=junit=crap-junit.xml` for a
+test-report action). `upload-sarif: true` uploads the report to code
 scanning with a pinned `github/codeql-action/upload-sarif`; only that job needs
 `security-events: write`. Grant it only on trusted events such as `push`, not
 on `pull_request` jobs. Private repositories also need `actions: read` and

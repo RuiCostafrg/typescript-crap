@@ -64,7 +64,7 @@ struct Args {
     jobs: Option<std::num::NonZeroUsize>,
     /// Report format; defaults to a readable table
     #[arg(long, value_enum, default_value = "text")]
-    format: Format,
+    format: OutputFormat,
     /// Show only failing functions in text, HTML, XML or JSON
     #[arg(long)]
     only_failing: bool,
@@ -80,8 +80,8 @@ struct Args {
     /// Write report to this file rather than stdout (also written on gate failure)
     #[arg(long, short)]
     output: Option<PathBuf>,
-    /// Also write a complete report in FORMAT (text, json, xml, html or sarif) to
-    /// PATH; repeatable. Navigation and filter options do not apply to these files
+    /// Also write a complete report in FORMAT (text, json, xml, html, sarif or
+    /// junit) to PATH; repeatable. Navigation and filter options do not apply to these files
     #[arg(long = "report", value_name = "FORMAT=PATH", value_parser = report_target)]
     reports: Vec<ReportTarget>,
 }
@@ -89,7 +89,7 @@ struct Args {
 /// One additional report destination from `--report FORMAT=PATH`.
 #[derive(Clone, Debug)]
 struct ReportTarget {
-    format: Format,
+    format: OutputFormat,
     path: PathBuf,
 }
 
@@ -97,8 +97,8 @@ fn report_target(raw: &str) -> Result<ReportTarget, String> {
     let (format, path) = raw
         .split_once('=')
         .ok_or("expected FORMAT=PATH, such as sarif=ts-crap.sarif")?;
-    let format = <Format as clap::ValueEnum>::from_str(format, false).map_err(|_| {
-        format!("unknown report format `{format}`; expected text, json, xml, html or sarif")
+    let format = <OutputFormat as clap::ValueEnum>::from_str(format, false).map_err(|_| {
+        format!("unknown report format `{format}`; expected text, json, xml, html, sarif or junit")
     })?;
     if path.is_empty() {
         return Err("report path must not be empty".to_owned());
@@ -114,7 +114,54 @@ fn report_target(raw: &str) -> Result<ReportTarget, String> {
 enum Rendering {
     Baseline,
     Primary,
-    Complete(Format),
+    Complete(OutputFormat),
+}
+
+/// The library's report formats plus JUnit XML, which only the CLI selects by
+/// name so the library's exhaustive `Format` keeps its variants.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum OutputFormat {
+    Text,
+    Json,
+    Xml,
+    Html,
+    Sarif,
+    Junit,
+}
+
+impl OutputFormat {
+    fn library(self) -> Option<Format> {
+        match self {
+            Self::Text => Some(Format::Text),
+            Self::Json => Some(Format::Json),
+            Self::Xml => Some(Format::Xml),
+            Self::Html => Some(Format::Html),
+            Self::Sarif => Some(Format::Sarif),
+            Self::Junit => None,
+        }
+    }
+
+    fn validate(self, options: &RenderOptions) -> Result<()> {
+        match self.library() {
+            Some(format) => options.validate(format),
+            None if options.only_failing || options.sort != Sort::Path || options.top.is_some() => {
+                anyhow::bail!("--only-failing, --sort and --top are not supported in JUnit format")
+            }
+            None => Ok(()),
+        }
+    }
+
+    fn render_to<W: std::io::Write>(
+        self,
+        report: &ts_crap::Report,
+        options: &RenderOptions,
+        writer: W,
+    ) -> Result<()> {
+        match self.library() {
+            Some(format) => ts_crap::render_to_with_options(report, format, options, writer),
+            None => ts_crap::render_junit_to(report, writer),
+        }
+    }
 }
 
 /// More workers than this gave no gain on the measured machines.
@@ -151,7 +198,7 @@ pub fn execute() -> Result<bool> {
         sort: args.sort,
         top: args.top,
     };
-    presentation.validate(args.format)?;
+    args.format.validate(&presentation)?;
     let default_config = args.root.join("ts-crap.json");
     let config_path = args
         .config
@@ -226,12 +273,8 @@ pub fn execute() -> Result<bool> {
     let complete = RenderOptions::default();
     publication.publish_with(renderings.len(), |index, writer| match renderings[index] {
         Rendering::Baseline => ts_crap::baseline::Baseline::render_report_to(&report, writer),
-        Rendering::Primary => {
-            ts_crap::render_to_with_options(&report, args.format, &presentation, writer)
-        }
-        Rendering::Complete(format) => {
-            ts_crap::render_to_with_options(&report, format, &complete, writer)
-        }
+        Rendering::Primary => args.format.render_to(&report, &presentation, writer),
+        Rendering::Complete(format) => format.render_to(&report, &complete, writer),
     })?;
     if let Some(staged) = stdout_report {
         staged.copy_to_stdout()?;
@@ -252,23 +295,29 @@ enum StagedReport {
 }
 
 impl StagedReport {
-    fn render(report: &ts_crap::Report, format: Format, options: &RenderOptions) -> Result<Self> {
+    fn render(
+        report: &ts_crap::Report,
+        format: OutputFormat,
+        options: &RenderOptions,
+    ) -> Result<Self> {
         match Self::stage(report, format, options) {
             Ok(file) => Ok(Self::File(file)),
-            Err(_) => Ok(Self::Memory(ts_crap::render_with_options(
-                report, format, options,
-            )?)),
+            Err(_) => {
+                let mut bytes = Vec::new();
+                format.render_to(report, options, &mut bytes)?;
+                Ok(Self::Memory(String::from_utf8(bytes)?))
+            }
         }
     }
 
     fn stage(
         report: &ts_crap::Report,
-        format: Format,
+        format: OutputFormat,
         options: &RenderOptions,
     ) -> Result<std::fs::File> {
         use std::io::{Seek, SeekFrom};
         let mut writer = std::io::BufWriter::new(tempfile::tempfile()?);
-        ts_crap::render_to_with_options(report, format, options, &mut writer)?;
+        format.render_to(report, options, &mut writer)?;
         let mut file = writer.into_inner().map_err(|error| error.into_error())?;
         file.seek(SeekFrom::Start(0))?;
         Ok(file)

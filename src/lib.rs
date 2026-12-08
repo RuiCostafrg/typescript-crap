@@ -392,6 +392,14 @@ pub fn render_to<W: std::io::Write>(report: &Report, format: Format, writer: W) 
     render_to_with_options(report, format, &RenderOptions::default(), writer)
 }
 
+/// Stream the complete report as JUnit XML for CI test-report views: one test
+/// case per function, one per unparsable file, and one for the completeness
+/// gate. A test case fails exactly when SARIF would report a result for it.
+/// Writer failures may leave partial bytes in the supplied writer.
+pub fn render_junit_to<W: std::io::Write>(report: &Report, writer: W) -> Result<()> {
+    report::junit_to(report, writer)
+}
+
 /// Stream with presentation options, preserving the full report's gate and totals.
 pub fn render_to_with_options<W: std::io::Write>(
     report: &Report,

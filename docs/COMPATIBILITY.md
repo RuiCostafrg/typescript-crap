@@ -91,9 +91,12 @@ existing contracts, and the report is the same in both modes.
   write GitLab Code Quality JSON, rendered by the new
   `ts_crap::render_code_quality_to`. Like JUnit it is a CLI format name only,
   with the same navigation rules. Check names (`TSCRAP001` to `TSCRAP003`) and
-  the fingerprint recipe (SHA-256 of path and qualified name, or token identity
-  for anonymous functions, plus an ordinal for repeats) are stable within a major version, so GitLab's
-  merge request comparison does not churn across minor releases.
+  the fingerprint recipe are stable within a major version, so GitLab's merge
+  request comparison does not churn across minor releases. A function issue's
+  fingerprint is the SHA-256 of its path and qualified name (token identity for
+  anonymous functions); an unparsable file's (`TSCRAP002`) is the SHA-256 of
+  its path. Repeats of a key in one file add an ordinal in source order that
+  counts every function, passing or failing.
 - `--jobs N` (added after 2.4.0) sets the analysis worker count. The CLI defaults to the
   available cores, at most 4; the library field `ScanExtensions::jobs` defaults
   to 1, so `scan` and `scan_with` start no threads unless asked. Output and the

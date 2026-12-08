@@ -55,10 +55,12 @@ fn every_function_is_a_test_case_and_only_gate_failures_fail() {
         passing.contains(r#"<testsuites name="ts-crap" tests="4" failures="0" errors="0">"#),
         "{passing}"
     );
-    assert!(
-        passing.contains(r#"<property name="gate" value="pass"/>"#),
-        "{passing}"
-    );
+    for property in [
+        r#"<property name="threshold" value="20"/>"#,
+        r#"<property name="gate" value="pass"/>"#,
+    ] {
+        assert!(passing.contains(property), "{property}\n---\n{passing}");
+    }
     assert!(!passing.contains("<failure"), "{passing}");
 }
 
@@ -151,8 +153,9 @@ fn names_and_paths_are_escaped_into_well_formed_xml() {
     assert_eq!(cases.len(), 2, "{report}");
     assert_eq!(value(&cases[0], "classname"), filename);
     assert_eq!(value(&cases[0], "file"), filename);
-    assert!(
-        value(&cases[0], "name").contains("<script>\"x\"</script>"),
+    assert_eq!(
+        value(&cases[0], "name"),
+        "['<script>\"x\"</script>'] (1:22)",
         "{report}"
     );
     assert_eq!(failures, 1, "{report}");
@@ -169,11 +172,19 @@ fn junit_rejects_navigation_but_complete_reports_ignore_it() {
         assert_eq!(out.status.code(), Some(2), "{args:?}: {out:?}");
         assert!(out.stdout.is_empty(), "{args:?}: {out:?}");
         assert!(
-            String::from_utf8_lossy(&out.stderr)
-                .contains("--only-failing, --sort and --top are not supported in JUnit format"),
+            String::from_utf8_lossy(&out.stderr).contains(
+                "--only-failing, --sort crap and --top are not supported in JUnit format"
+            ),
             "{args:?}: {out:?}"
         );
     }
+    // The default order is accepted, as with SARIF.
+    let explicit = ts_crap(&fixture(), &["--format", "junit", "--sort", "path"]);
+    assert_eq!(explicit.status.code(), Some(1), "{explicit:?}");
+    assert_eq!(
+        explicit.stdout,
+        ts_crap(&fixture(), &["--format", "junit"]).stdout
+    );
     let dir = tempfile::tempdir().unwrap();
     let junit = dir.path().join("crap.xml");
     let out = ts_crap(

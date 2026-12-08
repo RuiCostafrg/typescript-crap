@@ -10,8 +10,8 @@
   only the primary report. It also works in the GitHub Action's `args`,
   including with `sarif: true`.
 - `--format junit` (and `--report junit=PATH`) writes JUnit XML for CI
-  test-report views: a test case per function, per unparsable file and for the
-  completeness gate, failing exactly where SARIF reports a result. Library
+  test-report views: a test case per function, per file not scored under
+  `--on-syntax-error report` and for the completeness gate, failing exactly where SARIF reports a result. Library
   callers use `ts_crap::render_junit_to`; `Format` is unchanged.
 
 ## 4.0.0 — 2026-12-08

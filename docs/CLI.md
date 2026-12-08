@@ -69,7 +69,7 @@ Text and HTML also support descending `--sort crap` and positive `--top N`.
 Filtering happens before sorting and limiting. The full selection determines
 gate results, completeness counts, totals, and written baselines. SARIF
 reports findings and rejects `--only-failing`, `--top`, and `--sort crap`, and
-JUnit rejects them too.
+so does JUnit (`--sort path`, the default, is accepted by both).
 
 Standalone HTML includes a path/function search and an “Only failing” checkbox.
 Search is literal and case-insensitive; both controls combine. All rows remain
@@ -355,9 +355,11 @@ function (class name: its path; name: `function (line:column)`), one named
 `parse` for each file not scored under `--on-syntax-error report`, and a
 `coverage completeness` case. A test case fails exactly where SARIF reports a
 result, with the same `TSCRAP001`, `TSCRAP002` or `TSCRAP003` rule ID as the
-failure type, so a function a baseline accepts passes. Suite properties record
+failure type. A function a baseline accepts passes unless mutation evidence
+fails it, since baselines never suppress the mutation gate (`TSCRAP003`). Suite properties record
 the threshold, files scanned and gate result. The format does not change gate
-exit codes and rejects `--only-failing`, `--sort` and `--top`. Library callers
+exit codes. A primary JUnit report rejects `--only-failing`, `--sort crap` and
+`--top`; a `--report junit=PATH` file ignores them and is always complete. Library callers
 use `ts_crap::render_junit_to`.
 
 ```yaml

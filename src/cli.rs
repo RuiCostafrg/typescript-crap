@@ -145,7 +145,9 @@ impl OutputFormat {
         match self.library() {
             Some(format) => options.validate(format),
             None if options.only_failing || options.sort != Sort::Path || options.top.is_some() => {
-                anyhow::bail!("--only-failing, --sort and --top are not supported in JUnit format")
+                anyhow::bail!(
+                    "--only-failing, --sort crap and --top are not supported in JUnit format"
+                )
             }
             None => Ok(()),
         }

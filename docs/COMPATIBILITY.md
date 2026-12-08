@@ -84,7 +84,9 @@ existing contracts, and the report is the same in both modes.
   an invalid or unwritable destination exits 2, as with `--output`.
 - `--format junit` and `--report junit=PATH` (added after 4.0.0) write JUnit
   XML, rendered by the new `ts_crap::render_junit_to`. JUnit is a CLI format
-  name only: the library's `Format` enum keeps its five variants.
+  name only: the library's `Format` enum keeps its five variants. Like SARIF,
+  a primary JUnit report rejects `--only-failing`, `--sort crap` and `--top`
+  (exit 2), while `--report junit=PATH` files ignore them and stay complete.
 - `--jobs N` (added after 2.4.0) sets the analysis worker count. The CLI defaults to the
   available cores, at most 4; the library field `ScanExtensions::jobs` defaults
   to 1, so `scan` and `scan_with` start no threads unless asked. Output and the

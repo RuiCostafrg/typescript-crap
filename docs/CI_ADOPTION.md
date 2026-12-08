@@ -240,7 +240,16 @@ invalid input). When a report is produced, the action uploads it before
 failing on a non-zero result, so gate failures still reach code scanning.
 Invalid input can stop the scan before any report exists, and then nothing is
 uploaded. Use `continue-on-error`
-on the step to report without blocking. Other outputs: `version`, `target`,
+on the step to report without blocking.
+
+With `scan: true`, the action also writes a job summary: the gate result, the
+report totals, an incomplete-selection note, and up to 20 failing functions
+with the highest CRAP scores. It comes from a JSON report of the same scan
+(`--report json=` into the runner's temporary directory), so it needs ts-crap
+4.1.0 or newer and `python3`; with an older `version` the scan runs without a
+summary. File and function names are written as literal text, so a pull
+request cannot add links, images or HTML to the summary. Set
+`job-summary: false` to turn it off. Other outputs: `version`, `target`,
 `bin-dir`, `executable`, `helpers-dir` and `sarif-file`. For coverage-gated
 PRs, install with the action and keep the collection and gate commands from
 the example workflow.

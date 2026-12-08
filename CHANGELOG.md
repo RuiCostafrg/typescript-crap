@@ -9,6 +9,10 @@
   and HTML or JSON as an artifact runs the scan once. Navigation options shape
   only the primary report. It also works in the GitHub Action's `args`,
   including with `sarif: true`.
+- The GitHub Action writes a job summary for `scan: true`: the gate result,
+  totals and the highest-scoring failing functions, from a JSON report of the
+  same scan. It needs ts-crap 4.1.0 or newer and `python3`; `job-summary:
+  false` turns it off.
 - `--format junit` (and `--report junit=PATH`) writes JUnit XML for CI
   test-report views: a test case per function, per file not scored under
   `--on-syntax-error report` and for the completeness gate, failing exactly where SARIF reports a result. Library

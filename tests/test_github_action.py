@@ -7,6 +7,7 @@ import os
 import shutil
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASH = shutil.which('bash')
 INSTALL = ROOT / 'action/install.sh'
 SCAN = ROOT / 'action/scan.sh'
+SUMMARY = ROOT / 'action/summary.py'
 IDENTITY = 'https://github.com/RuiCostafrg/typescript-crap/.github/workflows/release.yml@refs/tags/v2.2.1'
 
 FAKE_GH = r'''#!/usr/bin/env python3
@@ -104,15 +106,50 @@ if [ "$1" = --version ]; then
 fi
 for argument in "$@"; do printf '%s\\n' "$argument" >> "$SCAN_CALLS"; done
 echo --- >> "$SCAN_CALLS"
+status=${TEXT_STATUS:-0}
 while [ $# -gt 0 ]; do
-  if [ "$1" = --output ]; then
-    printf '%s' "$SARIF_REPORT" > "$2"
-    exit "${SARIF_STATUS:-0}"
-  fi
+  case "$1" in
+    --output) printf '%s' "$SARIF_REPORT" > "$2"; status=${SARIF_STATUS:-0} ;;
+    --report)
+      case "$2" in
+        json=*) if [ -n "${JSON_REPORT:-}" ]; then printf '%s' "$JSON_REPORT" > "${2#json=}"; fi ;;
+      esac ;;
+  esac
   shift
 done
-exit "${TEXT_STATUS:-0}"
+exit "$status"
 '''
+
+
+def json_report(functions=(), **fields):
+    report = {'version': 1, 'threshold': 5.0, 'files_scanned': 2, 'failed': False,
+              'files_missing_coverage': 0, 'functions_missing_coverage': 0,
+              'completeness_failed': False, 'functions': list(functions)}
+    report.update(fields)
+    return report
+
+
+def function(name, crap, failed=True, path='src/a.ts', line=1, complexity=3, coverage=0.5):
+    return {'path': path, 'name': name, 'line': line, 'column': 1, 'complexity': complexity,
+            'coverage': coverage, 'crap': crap, 'failed': failed}
+
+
+FAILED_REPORT = json_report([function('pass', 2.0, failed=False),
+                             function('discount', 12.0, path='src/pricing.mts', line=4, coverage=0.25)],
+                            failed=True)
+SUMMARY_FAILED = """## ts-crap: CRAP gate failed :x:
+
+| Threshold | Files | Functions | Failing | Missing coverage |
+| ---: | ---: | ---: | ---: | --- |
+| 5 | 2 | 2 | 1 | 0 files, 0 functions |
+
+### Failing functions (1 of 1, highest CRAP first)
+
+| Function | Location | CC | Coverage | CRAP |
+| --- | --- | ---: | ---: | ---: |
+| discount | src/pricing.mts:4 | 3 | 25.0% | 12.000 |
+
+"""
 
 
 SARIF_EMPTY = '{"version":"2.1.0","runs":[{"results":[]}]}'
@@ -609,14 +646,82 @@ class ActionScripts(unittest.TestCase):
         self.publish(archive=tar_xz([('a/README.md', b'no binary')]))
         self.assert_rejected(self.install(), 'found 0')
 
-    def scan(self, args='', sarif='false', **variables):
-        self.publish()
-        installed = self.install()
+    def scan(self, args='', sarif='false', version='2.2.1', **variables):
+        self.publish(version)
+        installed = self.install(version)
         self.assertEqual(installed.returncode, 0, installed.stderr)
-        executable = self.outputs()['executable']
+        outputs = self.outputs()
         (self.root / 'output').write_text('')
-        return self.run_script(SCAN, TS_CRAP_ACTION_EXECUTABLE=executable,
+        # Like action.yml, which passes the install step's version output.
+        variables.setdefault('TS_CRAP_ACTION_INSTALLED_VERSION', outputs['version'])
+        return self.run_script(SCAN, TS_CRAP_ACTION_EXECUTABLE=outputs['executable'],
                                TS_CRAP_ACTION_ARGS=args, TS_CRAP_ACTION_SARIF=sarif, **variables)
+
+    def summary_scan(self, args='', sarif='false', version='4.1.0', report=None, **variables):
+        summary = self.root / 'step summary.md'
+        summary.write_text('')
+        variables = {'TS_CRAP_ACTION_JOB_SUMMARY': 'true', 'GITHUB_STEP_SUMMARY': str(summary),
+                     'JSON_REPORT': json.dumps(report if report is not None else json_report()),
+                     **variables}
+        result = self.scan(args, sarif, version, **variables)
+        return result, summary.read_text()
+
+    def summary_report_path(self, call):
+        index = call.index('--report')
+        self.assertTrue(call[index + 1].startswith('json='), call)
+        path = Path(call[index + 1].removeprefix('json='))
+        self.assertTrue(path.is_relative_to(self.runner_temp), path)
+        return path
+
+    def test_job_summary_comes_from_a_json_report_of_the_same_scan(self):
+        result, summary = self.summary_scan('--threshold\n5\n--\nsrc', report=FAILED_REPORT, TEXT_STATUS='1')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.outputs(), {'exit-code': '1'})
+        [call] = self.scan_calls()
+        path = self.summary_report_path(call)
+        self.assertEqual(call, ['--report', f'json={path}', '--threshold', '5', '--', 'src'])
+        self.assertEqual(summary, SUMMARY_FAILED)
+
+    def test_sarif_scan_adds_the_summary_report_after_the_sarif_options(self):
+        result, summary = self.summary_scan('--threshold\n5', 'true', report=FAILED_REPORT, SARIF_STATUS='1')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [call] = self.scan_calls()
+        path = self.summary_report_path(call)
+        self.assertEqual(call, ['--format', 'sarif', '--output', self.outputs()['sarif-file'],
+                                '--report', f'json={path}', '--threshold', '5'])
+        self.assertEqual(summary, SUMMARY_FAILED)
+
+    def test_job_summary_needs_a_release_with_report_support_and_can_be_disabled(self):
+        for version, variables in [('4.0.0', {}), ('3.9.9', {}), ('4.1.0', {'TS_CRAP_ACTION_JOB_SUMMARY': 'false'}),
+                                   ('4.1.0', {'GITHUB_STEP_SUMMARY': ''})]:
+            with self.subTest(version=version, variables=variables):
+                (self.root / 'scan-calls').write_text('')
+                result, summary = self.summary_scan('--threshold\n5', version=version, **variables)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.scan_calls(), [['--threshold', '5']])
+                self.assertEqual(summary, '')
+        for version in ['4.1.0', '4.10.2', '5.0.0', '4.1.0-rc.1']:
+            with self.subTest(version=version):
+                (self.root / 'scan-calls').write_text('')
+                result, summary = self.summary_scan(version=version)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.scan_calls()[0][0], '--report')
+                self.assertTrue(summary.startswith('## ts-crap: CRAP gate passed'), summary)
+
+    def test_job_summary_input_must_be_a_boolean(self):
+        result = self.scan(TS_CRAP_ACTION_JOB_SUMMARY='yes')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('job-summary must be true or false', result.stderr)
+        self.assertEqual(self.outputs(), {'exit-code': '2'})
+
+    def test_job_summary_reports_a_scan_that_wrote_no_report(self):
+        summary = self.root / 'step summary.md'
+        summary.write_text('previous step\n')
+        result = self.scan(version='4.1.0', TEXT_STATUS='2', TS_CRAP_ACTION_JOB_SUMMARY='true',
+                           GITHUB_STEP_SUMMARY=str(summary))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(summary.read_text(), 'previous step\n## ts-crap: no report\n\n'
+                         'The scan exited with 2 without writing a report; see the job log.\n\n')
 
     def scan_calls(self):
         text = (self.root / 'scan-calls').read_text()
@@ -698,6 +803,7 @@ class ActionScripts(unittest.TestCase):
                 ({'TS_CRAP_ACTION_SCAN': 'True'}, 'scan must be true or false'),
                 ({'TS_CRAP_ACTION_SARIF': '1'}, 'sarif must be true or false'),
                 ({'TS_CRAP_ACTION_UPLOAD': 'on'}, 'upload-sarif must be true or false'),
+                ({'TS_CRAP_ACTION_JOB_SUMMARY': 'yes'}, 'job-summary must be true or false'),
                 ({'TS_CRAP_ACTION_UPLOAD': 'true', 'TS_CRAP_ACTION_SCAN': 'true'},
                  'upload-sarif requires sarif: true'),
                 ({'TS_CRAP_ACTION_SARIF': 'true'}, 'sarif requires scan: true'),
@@ -821,7 +927,8 @@ class ActionScripts(unittest.TestCase):
 
     def test_rejects_explicitly_empty_boolean_inputs(self):
         for name, variable in [('helpers', 'TS_CRAP_ACTION_HELPERS'), ('scan', 'TS_CRAP_ACTION_SCAN'),
-                               ('sarif', 'TS_CRAP_ACTION_SARIF'), ('upload-sarif', 'TS_CRAP_ACTION_UPLOAD')]:
+                               ('sarif', 'TS_CRAP_ACTION_SARIF'), ('upload-sarif', 'TS_CRAP_ACTION_UPLOAD'),
+                               ('job-summary', 'TS_CRAP_ACTION_JOB_SUMMARY')]:
             with self.subTest(name=name):
                 self.assert_rejected(self.install(**{variable: ''}), f'{name} must be true or false')
 
@@ -833,6 +940,64 @@ class ActionScripts(unittest.TestCase):
         for block in metadata.split('      run: ')[1:]:
             script = block.split('\n    - ', 1)[0]
             self.assertNotIn('${{', script)
+
+
+
+class JobSummary(unittest.TestCase):
+    def render(self, report, status='1'):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'report.json'
+            path.write_text(json.dumps(report), encoding='utf-8')
+            summary = Path(directory) / 'summary.md'
+            result = subprocess.run([sys.executable, '-I', str(SUMMARY), str(path), status, str(summary)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, '')
+            return summary.read_text(encoding='utf-8')
+
+    def test_passing_report_has_totals_and_no_failure_table(self):
+        self.assertEqual(self.render(json_report([function('ok', 2.0, failed=False)], threshold=30.5,
+                                                 files_missing_coverage=1, functions_missing_coverage=3)),
+                         '## ts-crap: CRAP gate passed :white_check_mark:\n\n'
+                         '| Threshold | Files | Functions | Failing | Missing coverage |\n'
+                         '| ---: | ---: | ---: | ---: | --- |\n'
+                         '| 30.5 | 2 | 1 | 0 | 1 files, 3 functions |\n\n')
+
+    def test_untrusted_names_render_literally(self):
+        name = '<img src=x onerror=alert(1)> [link](https://e.test) | `x` _y_ *z*\n\x1b'
+        summary = self.render(json_report([function(name, 9.0, path='src/<b>|a_b.ts')], failed=True))
+        row = summary.splitlines()[-2]
+        self.assertEqual(row.count('|'), 6, row)
+        cells = row.split(' | ')
+        for raw in '<>[]()`_*=\x1b':
+            self.assertNotIn(raw, cells[0] + cells[1])
+        self.assertIn('&#60;img src&#61;x onerror&#61;alert&#40;1&#41;&#62;', row)
+        self.assertIn('&#xFFFD;&#xFFFD;', row)
+        self.assertIn('| src/&#60;b&#62;&#124;a&#95;b.ts:1 |', row)
+
+    def test_failing_functions_are_ordered_by_crap_and_limited_to_twenty(self):
+        functions = [function(f'f{index:02}', 6.0 + index, line=index) for index in range(25)]
+        functions.append(function('tie', 30.0, path='src/b.ts', line=2))
+        functions.append(function('ok', 1.0, failed=False))
+        summary = self.render(json_report(functions, failed=True))
+        self.assertIn('### Failing functions (20 of 26, highest CRAP first)', summary)
+        rows = [line for line in summary.splitlines() if line.startswith('| f') or line.startswith('| tie')]
+        self.assertEqual([row.split(' | ')[0][2:] for row in rows],
+                         ['f24', 'tie'] + [f'f{index:02}' for index in range(23, 5, -1)])
+        self.assertTrue(summary.endswith('\n\n6 more failing functions are in the full report.\n\n'), summary)
+
+    def test_incomplete_selection_and_mutation_only_failures_are_called_out(self):
+        report = json_report([function('mutated', 2.0, coverage=1.0), function('both', 12.0)],
+                             failed=True, completeness_failed=True,
+                             syntax_errors=[{'path': 'bad.ts', 'line': 1, 'column': 1, 'message': 'x'}],
+                             mutation={'functions': [{'failed': True}, {'failed': True}]})
+        summary = self.render(report)
+        self.assertIn('\n\n**Incomplete selection:** the completeness gate failed; '
+                      '1 files were not scored because of syntax errors.\n', summary)
+        self.assertIn('| both | src/a.ts:1 | 3 | 50.0% | 12.000 |', summary)
+        self.assertIn('| mutated | src/a.ts:1 | 3 | 100.0% | 2.000 (mutation) |', summary)
+        report.pop('syntax_errors')
+        self.assertIn('**Incomplete selection:** the completeness gate failed.\n', self.render(report))
 
 
 if __name__ == '__main__':

@@ -16,6 +16,8 @@ executable=${TS_CRAP_ACTION_EXECUTABLE:?executable is not set}
 if [[ "${RUNNER_OS:-}" == Windows ]]; then executable=$(cygpath -u "$executable"); fi
 sarif=${TS_CRAP_ACTION_SARIF:-false}
 [[ "$sarif" == true || "$sarif" == false ]] || fail "sarif must be true or false"
+job_summary=${TS_CRAP_ACTION_JOB_SUMMARY:-false}
+[[ "$job_summary" == true || "$job_summary" == false ]] || fail "job-summary must be true or false"
 
 args=()
 while IFS= read -r line || [[ -n "$line" ]]; do
@@ -45,6 +47,18 @@ if [[ "$sarif" == true ]]; then
   report=$(mktemp -d "${RUNNER_TEMP:?RUNNER_TEMP is not set}/ts-crap-sarif.XXXXXX")/ts-crap.sarif
 fi
 
+# The job summary comes from a JSON report written by the same scan with
+# --report, which ts-crap 4.1.0 added; older releases scan without a summary.
+summary_args=()
+summary_report=
+installed=${TS_CRAP_ACTION_INSTALLED_VERSION:-}
+if [[ "$job_summary" == true && -n "${GITHUB_STEP_SUMMARY:-}" \
+      && "$installed" =~ ^([0-9]+)\.([0-9]+)\. ]] \
+   && (( BASH_REMATCH[1] > 4 || (BASH_REMATCH[1] == 4 && BASH_REMATCH[2] >= 1) )); then
+  summary_report=$(mktemp -d "${RUNNER_TEMP:?RUNNER_TEMP is not set}/ts-crap-summary.XXXXXX")/ts-crap.json
+  summary_args=(--report "json=$summary_report")
+fi
+
 # Scan output contains PR-controlled text (paths, function names). Suspend
 # workflow commands while it prints so it cannot forge annotations or outputs.
 token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
@@ -54,10 +68,11 @@ export TS_CRAP_FAIL_ON_VIOLATION=1
 warning=
 set +e
 if [[ "$sarif" == false ]]; then
-  "$executable" ${args[@]+"${args[@]}"}
+  "$executable" ${summary_args[@]+"${summary_args[@]}"} ${args[@]+"${args[@]}"}
   status=$?
 else
-  "$executable" --format sarif --output "$report" ${args[@]+"${args[@]}"}
+  "$executable" --format sarif --output "$report" \
+    ${summary_args[@]+"${summary_args[@]}"} ${args[@]+"${args[@]}"}
   status=$?
   if [[ ! -f "$report" ]]; then
     :
@@ -86,6 +101,20 @@ if [[ -n "$warning" ]]; then echo "::warning title=ts-crap scan::$warning"; fi
 # 0 = pass, 1 = gate failure, anything else = invalid setup or input.
 if (( status > 1 )); then status=2; fi
 echo "exit-code=$status" >> "$GITHUB_OUTPUT"
+if [[ -n "$summary_report" ]]; then
+  if command -v python3 >/dev/null 2>&1; then
+    helper="$(dirname "${BASH_SOURCE[0]}")/summary.py"
+    native_summary=$summary_report
+    if [[ "${RUNNER_OS:-}" == Windows ]]; then
+      helper=$(cygpath -w "$helper")
+      native_summary=$(cygpath -w "$summary_report")
+    fi
+    python3 -I -X utf8 "$helper" "$native_summary" "$status" "$GITHUB_STEP_SUMMARY" \
+      || echo "::warning title=ts-crap scan::could not write the job summary"
+  else
+    echo "::warning title=ts-crap scan::python3 is not available; no job summary was written"
+  fi
+fi
 if [[ "$sarif" == true && -f "$report" ]]; then
   if [[ "${RUNNER_OS:-}" == Windows ]]; then report=$(cygpath -w "$report"); fi
   echo "sarif-file=$report" >> "$GITHUB_OUTPUT"

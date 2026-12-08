@@ -147,7 +147,7 @@ SUMMARY_FAILED = """## ts-crap: CRAP gate failed :x:
 
 | Function | Location | CC | Coverage | CRAP |
 | --- | --- | ---: | ---: | ---: |
-| discount | src/pricing.mts:4 | 3 | 25.0% | 12.000 |
+| `discount` | `src/pricing.mts`:4 | 3 | 25.0% | 12.000 |
 
 """
 
@@ -714,6 +714,14 @@ class ActionScripts(unittest.TestCase):
         self.assertIn('job-summary must be true or false', result.stderr)
         self.assertEqual(self.outputs(), {'exit-code': '2'})
 
+    def test_job_summary_setup_failure_warns_and_still_scans(self):
+        result, summary = self.summary_scan('--threshold\n5', RUNNER_TEMP=str(self.root / 'missing'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('::warning title=ts-crap scan::could not create a temporary directory', result.stdout)
+        self.assertEqual(self.scan_calls(), [['--threshold', '5']])
+        self.assertEqual(self.outputs(), {'exit-code': '0'})
+        self.assertEqual(summary, '')
+
     def test_job_summary_reports_a_scan_that_wrote_no_report(self):
         summary = self.root / 'step summary.md'
         summary.write_text('previous step\n')
@@ -963,17 +971,27 @@ class JobSummary(unittest.TestCase):
                          '| ---: | ---: | ---: | ---: | --- |\n'
                          '| 30.5 | 2 | 1 | 0 | 1 files, 3 functions |\n\n')
 
-    def test_untrusted_names_render_literally(self):
-        name = '<img src=x onerror=alert(1)> [link](https://e.test) | `x` _y_ *z*\n\x1b'
-        summary = self.render(json_report([function(name, 9.0, path='src/<b>|a_b.ts')], failed=True))
-        row = summary.splitlines()[-2]
-        self.assertEqual(row.count('|'), 6, row)
-        cells = row.split(' | ')
-        for raw in '<>[]()`_*=\x1b':
-            self.assertNotIn(raw, cells[0] + cells[1])
-        self.assertIn('&#60;img src&#61;x onerror&#61;alert&#40;1&#41;&#62;', row)
-        self.assertIn('&#xFFFD;&#xFFFD;', row)
-        self.assertIn('| src/&#60;b&#62;&#124;a&#95;b.ts:1 |', row)
+    def test_untrusted_names_render_literally_as_code(self):
+        cases = [
+            ('<img src=x onerror=alert(1)> [l](https://e.test) _y_ *z* &amp;',
+             '`<img src=x onerror=alert(1)> [l](https://e.test) _y_ *z* &amp;`'),
+            ('a|b', '`a\\|b`'),
+            ('x`y``z', '```x`y``z```'),
+            ('`edge`', '`` `edge` ``'),
+            ('line\nbreak\x1b\u202eevil\u2066\u200b\ud800', '`line\ufffdbreak\ufffd\ufffdevil\ufffd\ufffd\ufffd`'),
+            ('汉字 ü', '`汉字 ü`'),
+        ]
+        for name, expected in cases:
+            with self.subTest(name=name):
+                summary = self.render(json_report([function(name, 9.0, path='www.e.test/a.ts')], failed=True))
+                row = summary.splitlines()[-2]
+                self.assertEqual(row, f'| {expected} | `www.e.test/a.ts`:1 | 3 | 50.0% | 9.000 |')
+
+    def test_threshold_is_shown_exactly(self):
+        for threshold, shown in [(30.0, '30'), (12.5, '12.5'), (12.3456789, '12.3456789'), (1e-7, '1e-07')]:
+            with self.subTest(threshold=threshold):
+                summary = self.render(json_report(threshold=threshold))
+                self.assertIn(f'\n| {shown} | 2 | 0 | 0 |', summary)
 
     def test_failing_functions_are_ordered_by_crap_and_limited_to_twenty(self):
         functions = [function(f'f{index:02}', 6.0 + index, line=index) for index in range(25)]
@@ -981,8 +999,8 @@ class JobSummary(unittest.TestCase):
         functions.append(function('ok', 1.0, failed=False))
         summary = self.render(json_report(functions, failed=True))
         self.assertIn('### Failing functions (20 of 26, highest CRAP first)', summary)
-        rows = [line for line in summary.splitlines() if line.startswith('| f') or line.startswith('| tie')]
-        self.assertEqual([row.split(' | ')[0][2:] for row in rows],
+        rows = [line for line in summary.splitlines() if line.startswith('| `f') or line.startswith('| `tie')]
+        self.assertEqual([row.split(' | ')[0][3:-1] for row in rows],
                          ['f24', 'tie'] + [f'f{index:02}' for index in range(23, 5, -1)])
         self.assertTrue(summary.endswith('\n\n6 more failing functions are in the full report.\n\n'), summary)
 
@@ -994,8 +1012,11 @@ class JobSummary(unittest.TestCase):
         summary = self.render(report)
         self.assertIn('\n\n**Incomplete selection:** the completeness gate failed; '
                       '1 files were not scored because of syntax errors.\n', summary)
-        self.assertIn('| both | src/a.ts:1 | 3 | 50.0% | 12.000 |', summary)
-        self.assertIn('| mutated | src/a.ts:1 | 3 | 100.0% | 2.000 (mutation) |', summary)
+        self.assertIn('| `both` | `src/a.ts`:1 | 3 | 50.0% | 12.000 |', summary)
+        self.assertIn('| `mutated` | `src/a.ts`:1 | 3 | 100.0% | 2.000 (mutation) |', summary)
+        # Rows without mutation evidence are not marked and do not fail the summary.
+        report['mutation'] = {'functions': [{'failed': True}]}
+        self.assertIn('| `both` | `src/a.ts`:1 | 3 | 50.0% | 12.000 |', self.render(report))
         report.pop('syntax_errors')
         self.assertIn('**Incomplete selection:** the completeness gate failed.\n', self.render(report))
 

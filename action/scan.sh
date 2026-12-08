@@ -55,8 +55,14 @@ installed=${TS_CRAP_ACTION_INSTALLED_VERSION:-}
 if [[ "$job_summary" == true && -n "${GITHUB_STEP_SUMMARY:-}" \
       && "$installed" =~ ^([0-9]+)\.([0-9]+)\. ]] \
    && (( BASH_REMATCH[1] > 4 || (BASH_REMATCH[1] == 4 && BASH_REMATCH[2] >= 1) )); then
-  summary_report=$(mktemp -d "${RUNNER_TEMP:?RUNNER_TEMP is not set}/ts-crap-summary.XXXXXX")/ts-crap.json
-  summary_args=(--report "json=$summary_report")
+  # The summary is optional: a temporary directory that cannot be created
+  # skips it with a warning instead of failing the scan.
+  if summary_dir=$(mktemp -d "${RUNNER_TEMP:?RUNNER_TEMP is not set}/ts-crap-summary.XXXXXX"); then
+    summary_report=$summary_dir/ts-crap.json
+    summary_args=(--report "json=$summary_report")
+  else
+    echo "::warning title=ts-crap scan::could not create a temporary directory; no job summary will be written"
+  fi
 fi
 
 # Scan output contains PR-controlled text (paths, function names). Suspend

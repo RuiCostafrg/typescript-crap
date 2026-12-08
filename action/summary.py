@@ -2,41 +2,40 @@
 
 The summary shows the gate result, the report totals and the failing
 functions with the highest CRAP scores. File and function names come from the
-pull request, so every character outside a small safe set is written as an
-HTML character reference: the text renders literally and cannot add Markdown,
-links, images or HTML to the summary.
+pull request, so each one is written as a code span: GitHub renders it
+literally, without Markdown, HTML, entity decoding or autolinked URLs. Control,
+format (including bidirectional) and surrogate characters become U+FFFD.
 
 Usage: python3 -I summary.py REPORT STATUS SUMMARY_FILE
 REPORT may be missing when the scan failed (STATUS 2); the summary then says so.
 """
 import json
 import math
-import string
+import re
 import sys
+import unicodedata
 
 TOP = 20
-SAFE = frozenset(string.ascii_letters + string.digits + ' ./:-')
 
 
 def text(value):
-    """Render untrusted text literally in Markdown and HTML."""
-    out = []
-    for char in str(value):
-        code = ord(char)
-        if char in SAFE:
-            out.append(char)
-        elif code < 0x20 or 0x7f <= code < 0xa0 or 0xd800 <= code < 0xe000:
-            out.append('&#xFFFD;')
-        else:
-            out.append(f'&#{code};')
-    return ''.join(out)
+    """Render untrusted text literally inside a Markdown table cell."""
+    visible = ''.join('\ufffd' if unicodedata.category(char).startswith('C') else char
+                      for char in str(value))
+    # A fence longer than any backtick run in the text cannot be closed early;
+    # padding keeps a leading or trailing backtick out of the fence. In a table,
+    # GitHub splits cells on `|` even inside code spans unless it is escaped.
+    fence = '`' * (max((len(run) for run in re.findall('`+', visible)), default=0) + 1)
+    padding = ' ' if visible.startswith('`') or visible.endswith('`') else ''
+    return f"{fence}{padding}{visible.replace('|', chr(92) + '|')}{padding}{fence}"
 
 
 def number(value):
-    """Format a JSON number without trailing zeros (30, 12.5)."""
+    """Format a JSON number exactly, without a trailing .0 (30, 12.5, 12.3456789)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         return text(value)
-    return f'{value:g}' if isinstance(value, float) else str(value)
+    rendered = repr(value)
+    return rendered[:-2] if rendered.endswith('.0') else rendered
 
 
 def lines(report):
@@ -66,7 +65,8 @@ def lines(report):
                 '| --- | --- | ---: | ---: | ---: |']
         for index, f in failing[:TOP]:
             crap = f"{f['crap']:.3f}"
-            if mutation and mutation[index].get('failed') and f['crap'] <= threshold:
+            evidence = mutation[index] if mutation and index < len(mutation) else {}
+            if evidence.get('failed') and f['crap'] <= threshold:
                 crap += ' (mutation)'
             out.append(f"| {text(f['name'])} | {text(f['path'])}:{f['line']} "
                        f"| {f['complexity']} | {f['coverage'] * 100:.1f}% | {crap} |")
@@ -82,7 +82,7 @@ def main():
             report = json.load(source)
     except FileNotFoundError:
         output = ['## ts-crap: no report', '',
-                  f'The scan exited with {text(status)} without writing a report; see the job log.']
+                  f'The scan exited with {status if status.isdigit() else text(status)} without writing a report; see the job log.']
     else:
         output = lines(report)
     with open(summary, 'a', encoding='utf-8') as target:

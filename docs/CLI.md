@@ -48,8 +48,9 @@ formats parses, scores and gates the project once. Each file is identical to
 `--format FORMAT --output PATH` without navigation options: `--only-failing`,
 `--sort` and `--top` shape only the primary report (stdout or `--output`), and
 `--report` files are always complete. Only the first `=` separates the format,
-so the path may contain `=`. The exit status is the same with or without
-`--report`.
+so the path may contain `=`. The gate result (exit 0 or 1) is the same with
+or without `--report`; like `--output`, an invalid or unwritable destination
+is an error (exit 2). See [report output safety](#report-output-safety).
 
 ### Finding and navigating failures
 
@@ -143,9 +144,11 @@ from a nonempty passing scan. Thresholds must be finite and nonnegative.
 `--output` and `--report` paths are relative to the caller's current directory.
 Reports are written to a securely created sibling temporary file, synced, then
 atomically replaced at the destination. A failed write preserves the previous
-report. Every report and baseline destination must be a different file, and all
-destinations are checked before any is written; each replacement is atomic,
-but the group is not.
+report. Every report and baseline destination must be a different file (paths
+that differ only by letter case count as the same file), and all destinations
+are checked before any is written. Each replacement is atomic, but the group is
+not: if a later rename fails, earlier destinations already hold this run's
+reports, and the command exits 2.
 TypeScript destinations (`.ts`, `.tsx`, `.mts`, `.cts`, including declarations
 and case variants), symbolic links, directories, coverage-input aliases, and
 hardlinks to TypeScript files anywhere under the project root are rejected.

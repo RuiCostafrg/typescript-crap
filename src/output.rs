@@ -122,6 +122,10 @@ impl<'a> DestinationPlan<'a> {
             })
             .collect::<Result<Vec<_>>>()?;
         let mut locations = BTreeSet::new();
+        // Destinations that differ only by case are one file on case-insensitive
+        // filesystems (macOS and Windows defaults) even while both are absent, so
+        // they are rejected everywhere.
+        let mut folded = BTreeSet::new();
         let mut destinations = Destinations::default();
         for &path in &self.destinations {
             if typescript(path) {
@@ -150,6 +154,7 @@ impl<'a> DestinationPlan<'a> {
             let location = location(path)?;
             let handle = existing.as_ref().map(|(handle, _)| handle);
             if !locations.insert(location.clone())
+                || !folded.insert(location.to_string_lossy().to_lowercase())
                 || handle.is_some_and(|handle| destinations.handles.contains(handle))
             {
                 bail!("baseline and report destinations must differ");

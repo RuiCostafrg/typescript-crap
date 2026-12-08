@@ -80,7 +80,8 @@ existing contracts, and the report is the same in both modes.
   the option, so `ScanOptions` keeps its fields and `scan` is unchanged.
 - `--report FORMAT=PATH` (added after 4.0.0) writes additional reports from the
   same scan. Each is byte-identical to `--format FORMAT --output PATH` without
-  navigation options, and the exit status does not depend on it.
+  navigation options, and the gate result (exit 0 or 1) does not depend on it;
+  an invalid or unwritable destination exits 2, as with `--output`.
 - `--jobs N` (added after 2.4.0) sets the analysis worker count. The CLI defaults to the
   available cores, at most 4; the library field `ScanExtensions::jobs` defaults
   to 1, so `scan` and `scan_with` start no threads unless asked. Output and the

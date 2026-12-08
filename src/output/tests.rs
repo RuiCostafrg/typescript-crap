@@ -243,3 +243,20 @@ fn typescript_names_are_matched_on_bytes_including_non_utf8_names() {
         assert_eq!(super::typescript(path), expected, "{name:?}");
     }
 }
+
+#[test]
+fn destinations_that_differ_only_by_case_are_rejected_even_when_absent() {
+    let root = tempfile::tempdir().unwrap();
+    let lower = root.path().join("report.json");
+    let upper = root.path().join("Report.JSON");
+    let in_upper_directory = root.path().join("Sub").join("a.json");
+    let in_lower_directory = root.path().join("sub").join("a.json");
+    for (first, second) in [(&lower, &upper), (&in_upper_directory, &in_lower_directory)] {
+        let error = super::DestinationPlan::new(root.path(), vec![first, second], vec![])
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("must differ"), "{error}");
+    }
+    let other = root.path().join("report.xml");
+    assert!(super::DestinationPlan::new(root.path(), vec![&lower, &other], vec![]).is_ok());
+}

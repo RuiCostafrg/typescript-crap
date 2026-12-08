@@ -389,9 +389,12 @@ completeness gate has no file to point to, so it is not an issue: the exit
 status and the other formats still report it. A function a baseline accepts is
 not an issue unless mutation evidence fails it.
 
-Fingerprints are SHA-256 digests of the rule, path and function identity, not
-the line, so GitLab keeps tracking a finding when the function moves within its
-file; identical functions in one file get distinct fingerprints. Paths are
+Fingerprints are SHA-256 digests of the path and the function's qualified name
+(such as `Parser::parse`), not its line or body, so GitLab keeps tracking a
+finding when the function moves or is edited; a rename starts a new finding.
+Anonymous functions, whose names embed their position, use their token
+identity instead. Repeats of a key in one file get an ordinal in source order,
+counted over every function so a sibling passing or failing never shifts it. Paths are
 relative to `--root`, and GitLab resolves them against the repository, so run
 the scan with `--root` at the repository root. The format does not change gate
 exit codes. A primary Code Quality report rejects `--only-failing`, `--sort

@@ -39,19 +39,8 @@ fn each_failing_function_is_one_issue() {
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(out.stderr.is_empty(), "{out:?}");
     let report = String::from_utf8(out.stdout).unwrap();
-    // SHA-256 of rule, path and function identity: no line, so moves keep it.
-    let json = ts_crap(&fixture(), &["--format", "json"]);
-    let json: Value = serde_json::from_slice(&json.stdout).unwrap();
-    let identity = json["functions"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|f| f["name"] == "classify")
-        .unwrap()["identity"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    let fingerprint = hex::encode(Sha256::digest(format!("TSCRAP001\0complex.ts\0{identity}")));
+    // SHA-256 of the path and qualified name: no line, so moves keep it.
+    let fingerprint = hex::encode(Sha256::digest("function\0complex.ts\0classify"));
     assert_eq!(
         report,
         format!(
@@ -113,34 +102,68 @@ fn unparsable_files_are_issues_but_the_unlocated_completeness_gate_is_not() {
 
 const COMPLEX: &str = "export function pick(a: boolean, b: boolean) { if (a) return 1; if (b) return 2; return 0; }\n";
 
+/// (line, fingerprint) of each issue for `source`, with optional line coverage.
+fn fingerprints(dir: &Path, source: &str, covered: &[u32]) -> Vec<(u64, String)> {
+    fs::write(dir.join("pick.ts"), source).unwrap();
+    let coverage = dir.join("coverage.json");
+    let lines: serde_json::Map<_, _> = covered
+        .iter()
+        .map(|line| (line.to_string(), Value::from(1)))
+        .collect();
+    fs::write(
+        &coverage,
+        serde_json::json!({"version": 1, "files": {"pick.ts": {
+            "sha256": hex::encode(Sha256::digest(source.as_bytes())),
+            "lines": lines
+        }}})
+        .to_string(),
+    )
+    .unwrap();
+    let coverage = coverage.to_str().unwrap();
+    issues(dir, &["--threshold", "5", "--coverage", coverage])
+        .iter()
+        .map(|issue| {
+            (
+                issue["location"]["lines"]["begin"].as_u64().unwrap(),
+                issue["fingerprint"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}
+
 #[test]
-fn fingerprints_survive_moves_and_stay_unique_for_identical_functions() {
+fn named_fingerprints_survive_moves_and_edits() {
     let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("pick.ts");
-    let fingerprints = |source: &str| {
-        fs::write(&file, source).unwrap();
-        issues(dir.path(), &["--threshold", "5"])
-            .iter()
-            .map(|issue| {
-                (
-                    issue["location"]["lines"]["begin"].as_u64().unwrap(),
-                    issue["fingerprint"].as_str().unwrap().to_owned(),
-                )
-            })
-            .collect::<Vec<_>>()
-    };
-    let original = fingerprints(COMPLEX);
-    let moved = fingerprints(&format!("\n\n{COMPLEX}"));
+    let dir = dir.path();
+    let original = fingerprints(dir, COMPLEX, &[]);
+    let moved = fingerprints(dir, &format!("\n\n{COMPLEX}"), &[]);
+    let edited = fingerprints(dir, &COMPLEX.replace("return 0", "return 9"), &[]);
+    let renamed = fingerprints(dir, &COMPLEX.replace("pick", "choose"), &[]);
     assert_eq!(original.len(), 1);
-    assert_eq!(moved.len(), 1);
     assert_eq!((original[0].0, moved[0].0), (1, 3));
     assert_eq!(original[0].1, moved[0].1);
+    assert_eq!(original[0].1, edited[0].1);
+    assert_ne!(original[0].1, renamed[0].1);
+}
 
-    // Identical anonymous functions share an identity; an ordinal separates them.
-    let arrow = "(a: boolean, b: boolean) => { if (a) return 1; if (b) return 2; return 0; }";
-    let twice = fingerprints(&format!("export const p = [{arrow}, {arrow}];\n"));
-    assert_eq!(twice.len(), 2, "{twice:?}");
-    assert_ne!(twice[0].1, twice[1].1, "{twice:?}");
+#[test]
+fn identical_anonymous_functions_get_distinct_fingerprints_whatever_their_outcome() {
+    let dir = tempfile::tempdir().unwrap();
+    let dir = dir.path();
+    let arrow = "  (a: boolean, b: boolean) => {\n    if (a) return 1;\n    if (b) return 2;\n    return 0;\n  },\n";
+    let source = format!("export const p = [\n{arrow}{arrow}];\n");
+    let both = fingerprints(dir, &source, &[]);
+    assert_eq!(both.len(), 2, "{both:?}");
+    assert_ne!(both[0].1, both[1].1, "{both:?}");
+    // Covering the first arrow makes it pass; the second keeps its fingerprint.
+    let second = fingerprints(dir, &source, &[3, 4, 5]);
+    assert_eq!(second, vec![both[1].clone()]);
+    // Anonymous names embed their position, so moves fall back to identity.
+    let moved = fingerprints(dir, &format!("\n{source}"), &[]);
+    assert_eq!(
+        moved.iter().map(|(_, f)| f).collect::<Vec<_>>(),
+        both.iter().map(|(_, f)| f).collect::<Vec<_>>()
+    );
 }
 
 #[test]

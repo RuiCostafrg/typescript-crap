@@ -29,14 +29,24 @@ struct Lines {
     end: usize,
 }
 
-/// Fingerprints follow the function's identity rather than its line, so a
-/// moved function keeps its issue across merge request comparisons. Repeats of
-/// the same key in one report get an ordinal so each issue stays unique.
+/// Fingerprints follow a function's qualified name, or its token identity when
+/// it is anonymous (whose name embeds its position), never its line, so GitLab
+/// keeps tracking a finding when the function moves or is edited. Every
+/// function, failing or not, takes the next ordinal for its key, so repeats stay
+/// unique and a sibling's outcome never shifts another's fingerprint.
 #[derive(Default)]
 struct Fingerprints(HashMap<String, usize>);
 impl Fingerprints {
-    fn next(&mut self, rule: &str, path: &str, identity: &str) -> String {
-        let key = format!("{rule}\0{path}\0{identity}");
+    fn function(&mut self, f: &FunctionScore) -> String {
+        if f.name.starts_with("<anonymous@") {
+            self.next("function", &f.path, &f.identity.to_string())
+        } else {
+            self.next("function", &f.path, &f.name)
+        }
+    }
+
+    fn next(&mut self, kind: &str, path: &str, subject: &str) -> String {
+        let key = format!("{kind}\0{path}\0{subject}");
         let ordinal = self.0.entry(key.clone()).or_default();
         let mut digest = Sha256::new();
         digest.update(key.as_bytes());
@@ -56,13 +66,14 @@ impl Serialize for Issues<'_> {
         let mut sequence = serializer.serialize_seq(None)?;
         let mutation = report.mutation.as_ref().map(|m| &m.functions);
         for (index, f) in report.functions.iter().enumerate() {
+            let fingerprint = fingerprints.function(f);
             if f.failed {
                 let evidence = mutation.map(|m| &m[index]).filter(|m| m.failed);
                 sequence.serialize_element(&function_issue(
                     f,
                     report.threshold,
                     evidence,
-                    &mut fingerprints,
+                    fingerprint,
                 ))?;
             }
         }
@@ -73,7 +84,7 @@ impl Serialize for Issues<'_> {
                 description: format!("Not scored: {}", e.message),
                 categories: ["Bug Risk"],
                 severity: "critical",
-                fingerprint: fingerprints.next("TSCRAP002", &e.path, ""),
+                fingerprint: fingerprints.next("unparsed", &e.path, ""),
                 location: Location {
                     path: &e.path,
                     lines: Lines {
@@ -91,7 +102,7 @@ fn function_issue<'a>(
     f: &'a FunctionScore,
     threshold: f64,
     mutation: Option<&FunctionMutation>,
-    fingerprints: &mut Fingerprints,
+    fingerprint: String,
 ) -> Issue<'a> {
     let (check_name, category, description) = match mutation {
         Some(m) => (
@@ -120,7 +131,7 @@ fn function_issue<'a>(
         description,
         categories: [category],
         severity: "major",
-        fingerprint: fingerprints.next(check_name, &f.path, &f.identity.to_string()),
+        fingerprint,
         location: Location {
             path: &f.path,
             lines: Lines {

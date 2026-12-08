@@ -87,6 +87,13 @@ existing contracts, and the report is the same in both modes.
   name only: the library's `Format` enum keeps its five variants. Like SARIF,
   a primary JUnit report rejects `--only-failing`, `--sort crap` and `--top`
   (exit 2), while `--report junit=PATH` files ignore them and stay complete.
+- `--format codequality` and `--report codequality=PATH` (added after 4.0.0)
+  write GitLab Code Quality JSON, rendered by the new
+  `ts_crap::render_code_quality_to`. Like JUnit it is a CLI format name only,
+  with the same navigation rules. Check names (`TSCRAP001` to `TSCRAP003`) and
+  the fingerprint recipe (SHA-256 of rule, path and function identity, plus an
+  ordinal for repeats) are stable within a major version, so GitLab's
+  merge request comparison does not churn across minor releases.
 - `--jobs N` (added after 2.4.0) sets the analysis worker count. The CLI defaults to the
   available cores, at most 4; the library field `ScanExtensions::jobs` defaults
   to 1, so `scan` and `scan_with` start no threads unless asked. Output and the

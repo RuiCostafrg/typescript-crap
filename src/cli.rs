@@ -80,8 +80,8 @@ struct Args {
     /// Write report to this file rather than stdout (also written on gate failure)
     #[arg(long, short)]
     output: Option<PathBuf>,
-    /// Also write a complete report in FORMAT (text, json, xml, html, sarif or
-    /// junit) to PATH; repeatable. Navigation and filter options do not apply to these files
+    /// Also write a complete report in FORMAT (text, json, xml, html, sarif,
+    /// junit or codequality) to PATH; repeatable. Navigation and filter options do not apply to these files
     #[arg(long = "report", value_name = "FORMAT=PATH", value_parser = report_target)]
     reports: Vec<ReportTarget>,
 }
@@ -98,7 +98,7 @@ fn report_target(raw: &str) -> Result<ReportTarget, String> {
         .split_once('=')
         .ok_or("expected FORMAT=PATH, such as sarif=ts-crap.sarif")?;
     let format = <OutputFormat as clap::ValueEnum>::from_str(format, false).map_err(|_| {
-        format!("unknown report format `{format}`; expected text, json, xml, html, sarif or junit")
+        format!("unknown report format `{format}`; expected text, json, xml, html, sarif, junit or codequality")
     })?;
     if path.is_empty() {
         return Err("report path must not be empty".to_owned());
@@ -117,8 +117,9 @@ enum Rendering {
     Complete(OutputFormat),
 }
 
-/// The library's report formats plus JUnit XML, which only the CLI selects by
-/// name so the library's exhaustive `Format` keeps its variants.
+/// The library's report formats plus JUnit XML and GitLab Code Quality JSON,
+/// which only the CLI selects by name so the library's exhaustive `Format`
+/// keeps its variants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 enum OutputFormat {
     Text,
@@ -127,6 +128,8 @@ enum OutputFormat {
     Html,
     Sarif,
     Junit,
+    /// GitLab Code Quality JSON
+    Codequality,
 }
 
 impl OutputFormat {
@@ -137,7 +140,7 @@ impl OutputFormat {
             Self::Xml => Some(Format::Xml),
             Self::Html => Some(Format::Html),
             Self::Sarif => Some(Format::Sarif),
-            Self::Junit => None,
+            Self::Junit | Self::Codequality => None,
         }
     }
 
@@ -146,7 +149,12 @@ impl OutputFormat {
             Some(format) => options.validate(format),
             None if options.only_failing || options.sort != Sort::Path || options.top.is_some() => {
                 anyhow::bail!(
-                    "--only-failing, --sort crap and --top are not supported in JUnit format"
+                    "--only-failing, --sort crap and --top are not supported in {} format",
+                    if self == Self::Junit {
+                        "JUnit"
+                    } else {
+                        "Code Quality"
+                    }
                 )
             }
             None => Ok(()),
@@ -161,7 +169,8 @@ impl OutputFormat {
     ) -> Result<()> {
         match self.library() {
             Some(format) => ts_crap::render_to_with_options(report, format, options, writer),
-            None => ts_crap::render_junit_to(report, writer),
+            None if self == Self::Junit => ts_crap::render_junit_to(report, writer),
+            None => ts_crap::render_code_quality_to(report, writer),
         }
     }
 }

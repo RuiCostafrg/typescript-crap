@@ -4,6 +4,7 @@ use crate::{
 };
 use anyhow::Result;
 use std::io::Write;
+mod codequality;
 mod json;
 mod junit;
 mod sarif;
@@ -64,6 +65,10 @@ fn presentation_rows<'a>(
 
 pub fn junit_to<W: Write>(report: &Report, writer: W) -> Result<()> {
     junit::write(report, writer)
+}
+
+pub fn code_quality_to<W: Write>(report: &Report, writer: W) -> Result<()> {
+    codequality::write(report, writer)
 }
 
 pub fn render_to<W: Write>(

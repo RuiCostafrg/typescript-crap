@@ -80,6 +80,41 @@ struct Args {
     /// Write report to this file rather than stdout (also written on gate failure)
     #[arg(long, short)]
     output: Option<PathBuf>,
+    /// Also write a complete report in FORMAT (text, json, xml, html or sarif) to
+    /// PATH; repeatable. Navigation and filter options do not apply to these files
+    #[arg(long = "report", value_name = "FORMAT=PATH", value_parser = report_target)]
+    reports: Vec<ReportTarget>,
+}
+
+/// One additional report destination from `--report FORMAT=PATH`.
+#[derive(Clone, Debug)]
+struct ReportTarget {
+    format: Format,
+    path: PathBuf,
+}
+
+fn report_target(raw: &str) -> Result<ReportTarget, String> {
+    let (format, path) = raw
+        .split_once('=')
+        .ok_or("expected FORMAT=PATH, such as sarif=ts-crap.sarif")?;
+    let format = <Format as clap::ValueEnum>::from_str(format, false).map_err(|_| {
+        format!("unknown report format `{format}`; expected text, json, xml, html or sarif")
+    })?;
+    if path.is_empty() {
+        return Err("report path must not be empty".to_owned());
+    }
+    Ok(ReportTarget {
+        format,
+        path: PathBuf::from(path),
+    })
+}
+
+/// What each publication destination receives, in destination order.
+#[derive(Clone, Copy)]
+enum Rendering {
+    Baseline,
+    Primary,
+    Complete(Format),
 }
 
 /// More workers than this gave no gain on the measured machines.
@@ -122,11 +157,12 @@ pub fn execute() -> Result<bool> {
         .config
         .clone()
         .unwrap_or_else(|| default_config.clone());
-    let destinations = [&args.write_baseline, &args.output]
+    let mut destinations: Vec<_> = [&args.write_baseline, &args.output]
         .into_iter()
         .flatten()
         .map(PathBuf::as_path)
         .collect();
+    destinations.extend(args.reports.iter().map(|target| target.path.as_path()));
     let mut protected: Vec<_> = [&args.coverage, &args.baseline, &args.mutation_report]
         .into_iter()
         .flatten()
@@ -176,12 +212,25 @@ pub fn execute() -> Result<bool> {
     } else {
         None
     };
-    let count = usize::from(write_baseline) + usize::from(args.output.is_some());
-    publication.publish_with(count, |index, writer| {
-        if index == 0 && write_baseline {
-            ts_crap::baseline::Baseline::render_report_to(&report, writer)
-        } else {
+    // Same order as `destinations`: baseline, primary output, then each --report.
+    let renderings: Vec<_> = write_baseline
+        .then_some(Rendering::Baseline)
+        .into_iter()
+        .chain(args.output.is_some().then_some(Rendering::Primary))
+        .chain(
+            args.reports
+                .iter()
+                .map(|target| Rendering::Complete(target.format)),
+        )
+        .collect();
+    let complete = RenderOptions::default();
+    publication.publish_with(renderings.len(), |index, writer| match renderings[index] {
+        Rendering::Baseline => ts_crap::baseline::Baseline::render_report_to(&report, writer),
+        Rendering::Primary => {
             ts_crap::render_to_with_options(&report, args.format, &presentation, writer)
+        }
+        Rendering::Complete(format) => {
+            ts_crap::render_to_with_options(&report, format, &complete, writer)
         }
     })?;
     if let Some(staged) = stdout_report {

@@ -29,6 +29,10 @@ ts-crap --root /path/to/project src --diff origin/main
 ts-crap --root /path/to/project --format json --output report.json
 ts-crap --root /path/to/project --format xml --output report.xml
 ts-crap --root /path/to/project --format html --output report.html
+
+# Several reports from one scan: text on stdout, plus SARIF and HTML files
+ts-crap --root /path/to/project \
+  --report sarif=crap.sarif --report html=report.html
 ```
 
 Positional source paths are relative to `--root` (absolute paths inside that root
@@ -37,6 +41,15 @@ Without `--output`, the selected report is written to stdout. Output parent
 directories must already exist. Reports are still emitted when the quality gate
 fails; input/processing errors instead produce stderr and no new report.
 Do not reuse an existing report after a failed command—check its exit code.
+
+`--report FORMAT=PATH` (repeatable) writes another report from the same scan,
+in `text`, `json`, `xml`, `html` or `sarif`, so a pipeline that needs several
+formats parses, scores and gates the project once. Each file is identical to
+`--format FORMAT --output PATH` without navigation options: `--only-failing`,
+`--sort` and `--top` shape only the primary report (stdout or `--output`), and
+`--report` files are always complete. Only the first `=` separates the format,
+so the path may contain `=`. The exit status is the same with or without
+`--report`.
 
 ### Finding and navigating failures
 
@@ -127,9 +140,12 @@ from a nonempty passing scan. Thresholds must be finite and nonnegative.
 
 ### Report output safety
 
-`--output` paths are relative to the caller's current directory. Reports are
-written to a securely created sibling temporary file, synced, then atomically
-replaced at the destination. A failed write preserves the previous report.
+`--output` and `--report` paths are relative to the caller's current directory.
+Reports are written to a securely created sibling temporary file, synced, then
+atomically replaced at the destination. A failed write preserves the previous
+report. Every report and baseline destination must be a different file, and all
+destinations are checked before any is written; each replacement is atomic,
+but the group is not.
 TypeScript destinations (`.ts`, `.tsx`, `.mts`, `.cts`, including declarations
 and case variants), symbolic links, directories, coverage-input aliases, and
 hardlinks to TypeScript files anywhere under the project root are rejected.

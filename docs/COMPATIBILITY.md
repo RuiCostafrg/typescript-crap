@@ -78,16 +78,16 @@ existing contracts, and the report is the same in both modes.
   results; each unparsable file fails the completeness gate. In Rust, `scan_with`
   with the `#[non_exhaustive]` `ScanExtensions` and `OnSyntaxError` types carries
   the option, so `ScanOptions` keeps its fields and `scan` is unchanged.
-- `--report FORMAT=PATH` (added after 4.0.0) writes additional reports from the
+- `--report FORMAT=PATH` (added in 4.1.0) writes additional reports from the
   same scan. Each is byte-identical to `--format FORMAT --output PATH` without
   navigation options, and the gate result (exit 0 or 1) does not depend on it;
   an invalid or unwritable destination exits 2, as with `--output`.
-- `--format junit` and `--report junit=PATH` (added after 4.0.0) write JUnit
+- `--format junit` and `--report junit=PATH` (added in 4.1.0) write JUnit
   XML, rendered by the new `ts_crap::render_junit_to`. JUnit is a CLI format
   name only: the library's `Format` enum keeps its five variants. Like SARIF,
   a primary JUnit report rejects `--only-failing`, `--sort crap` and `--top`
   (exit 2), while `--report junit=PATH` files ignore them and stay complete.
-- `--format codequality` and `--report codequality=PATH` (added after 4.0.0)
+- `--format codequality` and `--report codequality=PATH` (added in 4.1.0)
   write GitLab Code Quality JSON, rendered by the new
   `ts_crap::render_code_quality_to`. Like JUnit it is a CLI format name only,
   with the same navigation rules. Check names (`TSCRAP001` to `TSCRAP003`) and

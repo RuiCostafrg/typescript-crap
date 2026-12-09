@@ -49,7 +49,7 @@ if (( 10#$major < 2 || (10#$major == 2 && (10#$minor < 2 || (10#$minor == 2 && 1
   fail "version $version is not supported; the action requires 2.2.1 or newer"
 fi
 
-for pair in helpers:HELPERS scan:SCAN sarif:SARIF upload-sarif:UPLOAD; do
+for pair in helpers:HELPERS scan:SCAN sarif:SARIF upload-sarif:UPLOAD job-summary:JOB_SUMMARY; do
   variable=TS_CRAP_ACTION_${pair#*:}
   # Unset means the default; an explicitly empty input is invalid.
   value=${!variable-false}

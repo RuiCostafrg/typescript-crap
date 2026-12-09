@@ -37,6 +37,12 @@ inputs:
       Upload the SARIF report to GitHub code scanning. Requires sarif, and
       security-events write permission in the calling job.
     default: 'false'
+  job-summary:
+    description: >-
+      Write the gate result, totals and highest-scoring failing functions to the
+      job summary (requires scan, ts-crap 4.1.0 or newer, and python3). The
+      summary comes from a JSON report of the same scan.
+    default: 'true'
   sarif-category:
     description: >-
       Code scanning category for the uploaded report. Empty uses
@@ -81,6 +87,7 @@ runs:
         TS_CRAP_ACTION_SCAN: ${{ inputs.scan }}
         TS_CRAP_ACTION_SARIF: ${{ inputs.sarif }}
         TS_CRAP_ACTION_UPLOAD: ${{ inputs.upload-sarif }}
+        TS_CRAP_ACTION_JOB_SUMMARY: ${{ inputs.job-summary }}
       run: bash "${GITHUB_ACTION_PATH//\\//}/action/install.sh"
     - name: Run ts-crap
       id: scan
@@ -91,6 +98,8 @@ runs:
         TS_CRAP_ACTION_EXECUTABLE: ${{ steps.install.outputs.executable }}
         TS_CRAP_ACTION_ARGS: ${{ inputs.args }}
         TS_CRAP_ACTION_SARIF: ${{ inputs.sarif }}
+        TS_CRAP_ACTION_JOB_SUMMARY: ${{ inputs.job-summary }}
+        TS_CRAP_ACTION_INSTALLED_VERSION: ${{ steps.install.outputs.version }}
       run: bash "${GITHUB_ACTION_PATH//\\//}/action/scan.sh"
     - name: Upload SARIF to code scanning
       if: inputs.scan == 'true' && inputs.upload-sarif == 'true' && steps.scan.outputs.sarif-file != ''

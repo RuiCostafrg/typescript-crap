@@ -21,7 +21,7 @@
   },
   "overrides": {
     "glob": "14.0.7",
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.10"
   },
   "scripts": {
     "lint": "node ../../scripts/js-tooling.mjs lint",

@@ -71,12 +71,14 @@ npx ts-crap --root . --coverage coverage.json --format html --output report.html
 ```
 
 The scanner supports `.ts`, `.tsx`, `.mts`, and `.cts` implementation files.
-It writes text by default and also supports JSON, XML, HTML, and SARIF. A
+It writes text by default and also supports JSON, XML, HTML, SARIF, JUnit XML
+and GitLab Code Quality; `--report FORMAT=PATH` writes several from one scan. A
 valid scan writes its report even when the gate fails. Direct scans are advisory
 by default: add `--fail-on-violation` or set `TS_CRAP_FAIL_ON_VIOLATION=1` to
 return exit **1** on a gate failure (3.x always did; see the
 [4.0 migration guide](docs/MIGRATING_TO_V4.md)). `--only-failing` filters text,
-HTML, JSON, and XML reports.
+HTML, JSON, and XML reports; SARIF, JUnit and Code Quality reports are always
+complete and reject it.
 Invalid input or scan errors return exit **2**. See the
 [CLI reference](docs/CLI.md) for Git and PR modes, `ts-crap.json`, coverage
 completeness, and report options.

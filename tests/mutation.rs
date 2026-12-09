@@ -1016,6 +1016,23 @@ fn all_formats_agree_on_the_mutation_gate() {
         )),
         "{junit}"
     );
+
+    let mut quality = Vec::new();
+    ts_crap::render_code_quality_to(&report, &mut quality).unwrap();
+    let quality: Value = serde_json::from_slice(&quality).unwrap();
+    let issues = quality.as_array().unwrap();
+    assert_eq!(issues.len(), 1, "{quality}");
+    assert_eq!(issues[0]["check_name"], "TSCRAP003");
+    assert_eq!(issues[0]["categories"][0], "Bug Risk");
+    assert_eq!(issues[0]["location"]["path"], SUBJECT);
+    assert_eq!(issues[0]["location"]["lines"]["begin"], function.line);
+    assert_eq!(
+        issues[0]["description"],
+        format!(
+            "uncalled has 1 surviving and 0 uncovered mutants; mutation gate failed (CRAP {:.3}, threshold 10)",
+            function.crap
+        )
+    );
 }
 
 #[test]

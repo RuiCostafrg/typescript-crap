@@ -30,6 +30,7 @@ ts-crap --root /path/to/project --format json --output report.json
 ts-crap --root /path/to/project --format xml --output report.xml
 ts-crap --root /path/to/project --format html --output report.html
 ts-crap --root /path/to/project --format junit --output crap-junit.xml
+ts-crap --root /path/to/project --format codequality --output gl-code-quality.json
 
 # Several reports from one scan: text on stdout, plus SARIF and HTML files
 ts-crap --root /path/to/project \
@@ -44,7 +45,7 @@ fails; input/processing errors instead produce stderr and no new report.
 Do not reuse an existing report after a failed command—check its exit code.
 
 `--report FORMAT=PATH` (repeatable) writes another report from the same scan,
-in `text`, `json`, `xml`, `html`, `sarif` or `junit`, so a pipeline that needs several
+in `text`, `json`, `xml`, `html`, `sarif`, `junit` or `codequality`, so a pipeline that needs several
 formats parses, scores and gates the project once. Each file is identical to
 `--format FORMAT --output PATH` without navigation options: `--only-failing`,
 `--sort` and `--top` shape only the primary report (stdout or `--output`), and
@@ -69,7 +70,7 @@ Text and HTML also support descending `--sort crap` and positive `--top N`.
 Filtering happens before sorting and limiting. The full selection determines
 gate results, completeness counts, totals, and written baselines. SARIF
 reports findings and rejects `--only-failing`, `--top`, and `--sort crap`, and
-so does JUnit (`--sort path`, the default, is accepted by both).
+so do JUnit and Code Quality (`--sort path`, the default, is accepted by all three).
 
 Standalone HTML includes a path/function search and an “Only failing” checkbox.
 Search is literal and case-insensitive; both controls combine. All rows remain
@@ -372,4 +373,43 @@ crap:
     when: always
     reports:
       junit: crap-junit.xml
+```
+
+## GitLab Code Quality
+
+`--format codequality --output gl-code-quality.json` (or
+`--report codequality=gl-code-quality.json`) writes the complete report as a
+[GitLab Code Quality](https://docs.gitlab.com/ci/testing/code_quality/) JSON
+array, so merge requests show new and resolved CRAP findings in the widget and
+the diff. Each failing function is one `major` issue with check name
+`TSCRAP001` (category `Complexity`) or, when mutation evidence fails it,
+`TSCRAP003` (category `Bug Risk`), spanning the function's lines. Each file not
+scored under `--on-syntax-error report` is a `critical` `TSCRAP002` issue. The
+completeness gate has no file to point to, so it is not an issue: the exit
+status and the other formats still report it. A function a baseline accepts is
+not an issue unless mutation evidence fails it.
+
+Fingerprints are SHA-256 digests of the path and the function's qualified name
+(such as `Parser::parse`), not its line or body, so GitLab keeps tracking a
+finding when the function moves or is edited; a rename starts a new finding.
+Anonymous functions, whose names embed their position, use their token
+identity instead. Repeats of a key in one file get an ordinal in source order,
+counted over every function so a sibling passing or failing never shifts it. Paths are
+relative to `--root`, and GitLab resolves them against the repository, so run
+the scan with `--root` at the repository root. The format does not change gate
+exit codes. A primary Code Quality report rejects `--only-failing`, `--sort
+crap` and `--top`; a `--report codequality=PATH` file ignores them and is always
+complete. Library callers use `ts_crap::render_code_quality_to`.
+
+```yaml
+# GitLab CI: JUnit for the test view, Code Quality for the merge request widget.
+crap:
+  script:
+    - ts-crap --root . --coverage coverage.json --fail-on-violation
+      --report junit=crap-junit.xml --report codequality=gl-code-quality.json
+  artifacts:
+    when: always
+    reports:
+      junit: crap-junit.xml
+      codequality: gl-code-quality.json
 ```

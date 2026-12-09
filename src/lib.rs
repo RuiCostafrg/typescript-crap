@@ -400,6 +400,15 @@ pub fn render_junit_to<W: std::io::Write>(report: &Report, writer: W) -> Result<
     report::junit_to(report, writer)
 }
 
+/// Stream the complete report as GitLab Code Quality JSON: one issue per
+/// failing function and one per unparsable file. A function's fingerprint is
+/// keyed on its path and qualified name (token identity when anonymous) rather
+/// than its line; an unparsable file's on its path. The completeness gate has no location, so
+/// it is not an issue. Writer failures may leave partial bytes in the supplied writer.
+pub fn render_code_quality_to<W: std::io::Write>(report: &Report, writer: W) -> Result<()> {
+    report::code_quality_to(report, writer)
+}
+
 /// Stream with presentation options, preserving the full report's gate and totals.
 pub fn render_to_with_options<W: std::io::Write>(
     report: &Report,

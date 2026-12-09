@@ -17,6 +17,11 @@
   test-report views: a test case per function, per file not scored under
   `--on-syntax-error report` and for the completeness gate, failing exactly where SARIF reports a result. Library
   callers use `ts_crap::render_junit_to`; `Format` is unchanged.
+- `--format codequality` (and `--report codequality=PATH`) writes GitLab Code
+  Quality JSON for the merge request widget: an issue per failing function and
+  per file not scored under `--on-syntax-error report`, with fingerprints that
+  follow the function rather than its line. Library callers use
+  `ts_crap::render_code_quality_to`.
 
 ## 4.0.0 — 2026-12-08
 

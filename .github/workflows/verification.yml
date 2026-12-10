@@ -55,4 +55,4 @@ jobs:
         with:
           tool: cargo-semver-checks@0.51.0
       - name: Preserve the released v4 Rust API
-        run: cargo semver-checks --baseline-rev v4.0.0 --release-type patch
+        run: cargo semver-checks --baseline-rev v4.1.0 --release-type patch

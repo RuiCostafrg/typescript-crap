@@ -17,7 +17,7 @@ npx ts-crap --root . --only-failing --sort crap --top 20
 ```
 
 The npm package is `typescript-crap` and its installed command is `ts-crap`.
-For a one-off run, use `npx typescript-crap@4.0.0` to select this package. Keep optional npm
+For a one-off run, use `npx typescript-crap@4.1.0` to select this package. Keep optional npm
 dependencies enabled so your package manager installs the platform binary.
 On Yarn Plug'n'Play, run `yarn ts-crap`.
 
@@ -89,9 +89,9 @@ After checking out the PR, add this step to install ts-crap and run a
 full-project scan. It pins both the action commit and the scanner version.
 
 ```yaml
-- uses: RuiCostafrg/typescript-crap@4f4d834887743b8ad79c08f9aad59636a469db04 # v4.0.0
+- uses: RuiCostafrg/typescript-crap@b067e3c0f9519e8975e82a140fd152081af79dde # v4.1.0
   with:
-    version: 4.0.0
+    version: 4.1.0
     scan: true
 ```
 

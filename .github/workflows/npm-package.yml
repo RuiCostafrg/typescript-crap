@@ -106,7 +106,7 @@ jobs:
           python3 scripts/npm-packages.py --assets target/npm-assets --version "$version" --output target/npm-packages-again
           diff -r target/npm-packages target/npm-packages-again
           python3 scripts/verify-npm-packages.py --assets target/npm-assets --packages target/npm-packages --version "$version"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.13.1
       - name: Dry-run the release stage-publish command with the release's pinned npm CLI

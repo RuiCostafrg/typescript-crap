@@ -12,7 +12,7 @@
     "@babel/core": "8.1.4",
     "@babel/plugin-transform-modules-commonjs": "8.1.4",
     "@babel/preset-typescript": "8.0.7",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@swc/jest": "0.2.39",
     "@vitest/coverage-istanbul": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",

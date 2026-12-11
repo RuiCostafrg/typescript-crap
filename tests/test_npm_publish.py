@@ -30,7 +30,7 @@ TOOLS = all(shutil.which(t) for t in ('bash', 'jq', 'unzip', 'tar', 'openssl', '
 def job(name):
     """The text of one job in release.yml."""
     body = WORKFLOW.split(f'\n  {name}:\n', 1)[1]
-    following = [body.find(f'\n  {other}:\n') for other in ('plan', 'build', 'verify', 'verify-npm', 'assemble', 'publish', 'publish-npm')]
+    following = [body.find(f'\n  {other}:\n') for other in ('plan', 'build', 'verify', 'verify-npm', 'assemble', 'publish', 'publish-npm', 'homebrew-tap')]
     ends = [i for i in following if i >= 0]
     return body[:min(ends)] if ends else body
 
@@ -62,6 +62,18 @@ class PublishJobShapeTests(unittest.TestCase):
                          ['attestations: read', 'contents: read', 'id-token: write'])
         for forbidden in ('actions/checkout', 'NPM_TOKEN', 'NODE_AUTH_TOKEN', 'secrets.', 'registry-url',
                           'contents: write', 'python3', 'scripts/'):
+            self.assertNotIn(forbidden, text)
+
+    def test_homebrew_tap_dispatch_holds_only_its_token_after_the_github_release(self):
+        text = job('homebrew-tap')
+        self.assertIn('    needs: [plan, publish]\n', text)
+        self.assertIn('    environment: release\n', text)
+        self.assertIn('    permissions: {}\n', text)
+        self.assertIn('gh workflow run sync.yml --repo RuiCostafrg/homebrew-tap --ref main', text)
+        # The dispatch token is the only secret in the workflow, and only this job sees it.
+        self.assertEqual(WORKFLOW.count('secrets.'), 1)
+        self.assertIn('${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}', text)
+        for forbidden in ('actions/checkout', 'download-artifact', 'id-token'):
             self.assertNotIn(forbidden, text)
 
     def test_github_publication_waits_for_npm_verification_and_attests_the_npm_tarballs(self):

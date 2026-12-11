@@ -393,3 +393,25 @@ jobs:
           # naming a missing version.
           for platform in "${platforms[@]}"; do stage "typescript-crap-$platform"; done
           stage typescript-crap
+  homebrew-tap:
+    # Starts the tap's sync now instead of waiting for its schedule. The tap
+    # verifies the formula's attestation itself and still opens an update PR
+    # only after the owner approves its homebrew environment. The token can
+    # only dispatch the tap's workflows; without it the tap syncs on schedule.
+    needs: [plan, publish]
+    if: needs.plan.outputs.publish == 'true' && !contains(needs.plan.outputs.tag, '-')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: release
+    permissions: {}
+    steps:
+      - name: Dispatch the Homebrew tap sync
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::notice::HOMEBREW_TAP_DISPATCH_TOKEN is not set; the tap syncs on its schedule.'
+            exit 0
+          fi
+          gh workflow run sync.yml --repo RuiCostafrg/homebrew-tap --ref main

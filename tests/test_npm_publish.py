@@ -72,7 +72,7 @@ class PublishJobShapeTests(unittest.TestCase):
         self.assertIn('gh workflow run sync.yml --repo RuiCostafrg/homebrew-tap --ref main', text)
         # The dispatch token is the only secret in the workflow, and only this job sees it.
         self.assertEqual(WORKFLOW.count('secrets.'), 1)
-        self.assertIn('${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}', text)
+        self.assertIn('        env:\n          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}\n', text)
         for forbidden in ('actions/checkout', 'download-artifact', 'id-token'):
             self.assertNotIn(forbidden, text)
 

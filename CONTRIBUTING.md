@@ -285,9 +285,11 @@ with `dist generate`. `dist plan` still validates the packaging configuration.
    job. The job summary lists the stage IDs. Approve them with npm 2FA, platform
    packages first. Check all five with `npm view` before approving the top-level
    package.
-4. For a stable release, dispatch **Sync verified release** in the Homebrew tap.
-   Approve its environment, then review and merge the update PR after its checks
-   pass.
+4. For a stable release, approve the `homebrew-tap` job, which starts **Sync
+   verified release** in the Homebrew tap. Dispatch that workflow manually only
+   if the job failed or reported that `HOMEBREW_TAP_DISPATCH_TOKEN` is not set.
+   Approve the tap's environment, then review and merge the update PR after its
+   checks pass.
 5. Run [Verify published adoption](https://github.com/RuiCostafrg/typescript-crap/blob/main/.github/workflows/verify-published.yml)
    after the tap updates. Supply both versions and enable guide, Linux, and npm
    verification. Update the pinned release and expectations in
@@ -303,9 +305,11 @@ Manual dispatch of **Release** on main is a dry run: it builds and tests without
 publishing or requiring publishing credentials. It cannot publish an arbitrary
 input version. Workflow/action/dependency changes need owner inspection.
 
-Both publishers use their own repository’s temporary GITHUB_TOKEN. No personal
-access token, deploy key, or GitHub App setup is required. No plaintext publishing
-credentials should exist locally, in artifacts, or in repository secrets.
+Both publishers use their own repository’s temporary GITHUB_TOKEN. Publishing
+requires no personal access token, deploy key, or GitHub App. No plaintext
+publishing credentials should exist locally, in artifacts, or in repository
+secrets. The optional `HOMEBREW_TAP_DISPATCH_TOKEN` in the `release` environment
+only starts the tap sync; [SECURITY.md](SECURITY.md) describes its scope.
 
 The owner can use the PR-only review bypass because self-authored PRs cannot
 receive an independent owner review. Mandatory CI remains enforced separately.

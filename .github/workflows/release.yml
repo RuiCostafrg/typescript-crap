@@ -396,8 +396,8 @@ jobs:
   homebrew-tap:
     # Starts the tap's sync now instead of waiting for its schedule. The tap
     # verifies the formula's attestation itself and still opens an update PR
-    # only after the owner approves its homebrew environment. The token can
-    # only dispatch the tap's workflows; without it the tap syncs on schedule.
+    # only after the owner approves its homebrew environment. The token's only
+    # write access is the tap's Actions; without it the tap syncs on schedule.
     needs: [plan, publish]
     if: needs.plan.outputs.publish == 'true' && !contains(needs.plan.outputs.tag, '-')
     runs-on: ubuntu-26.04

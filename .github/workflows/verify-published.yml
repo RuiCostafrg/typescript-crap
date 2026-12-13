@@ -79,7 +79,8 @@ jobs:
           cd "$ASSETS_DIR"
           if [[ "$TARGET" == *windows* ]]; then
             sha256sum --check "ts-crap-$TARGET.zip.sha256"
-            unzip -q "ts-crap-$TARGET.zip" -d "$unpack_dir"
+            # The Windows image may lack unzip; its own bsdtar reads zip archives.
+            "${SYSTEMROOT//\\//}/System32/tar.exe" -xf "ts-crap-$TARGET.zip" -C "$(cygpath -w "$unpack_dir")"
             binary=ts-crap.exe
           else
             if command -v sha256sum >/dev/null 2>&1; then

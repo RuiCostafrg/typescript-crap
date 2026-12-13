@@ -331,6 +331,20 @@ class ActionScripts(unittest.TestCase):
     def test_windows_installs_the_zip_and_reports_native_paths(self):
         (self.bin / 'cygpath').write_text('#!/bin/sh\n[ "$1" = -w ] && printf "W:%s\\n" "$2"\n')
         (self.bin / 'cygpath').chmod(0o755)
+        # Windows images may lack unzip; only the system bsdtar is guaranteed.
+        (self.bin / 'unzip').write_text('#!/bin/sh\nexit 127\n')
+        (self.bin / 'unzip').chmod(0o755)
+        system32 = self.root / 'Windows/System32'
+        system32.mkdir(parents=True)
+        (system32 / 'tar.exe').write_text(
+            f'#!{sys.executable}\n'
+            'import sys, zipfile\n'
+            'extract, archive, directory, target = sys.argv[1:]\n'
+            "assert (extract, directory) == ('-xf', '-C')\n"
+            "zipfile.ZipFile(archive.removeprefix('W:')).extractall(target.removeprefix('W:'))\n"
+            "import pathlib\n"
+            "for path in pathlib.Path(target.removeprefix('W:')).rglob('*.exe'): path.chmod(0o755)\n")
+        (system32 / 'tar.exe').chmod(0o755)
         target = 'x86_64-pc-windows-msvc'
         name = f'ts-crap-{target}.zip'
         executable = FAKE_TS_CRAP.replace('REPORTED', '2.2.1').encode()
@@ -342,7 +356,8 @@ class ActionScripts(unittest.TestCase):
         raw = (release / name).read_bytes()
         (release / f'{name}.sha256').write_text(f'{hashlib.sha256(raw).hexdigest()} *{name}\n')
         self.attest(release)
-        result = self.install(RUNNER_OS='Windows', TS_CRAP_ACTION_HELPERS='true')
+        result = self.install(RUNNER_OS='Windows', TS_CRAP_ACTION_HELPERS='true',
+                              SYSTEMROOT=str(self.root / 'Windows').replace('/', '\\'))
         self.assertEqual(result.returncode, 0, result.stderr)
         outputs = self.outputs()
         self.assertEqual(outputs['target'], target)

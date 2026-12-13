@@ -210,7 +210,7 @@ for the actor policy.
 
 The `tests/fixtures/framework-versions` fixtures each stand for one supported
 Vitest or Jest major, so Dependabot groups their minor and patch updates and skips
-majors. When a Vitest or Jest version changes there, update the tested-version
+Vitest, Jest and Babel majors. When a Vitest or Jest version changes there, update the tested-version
 table in [COMPATIBILITY.md](docs/COMPATIBILITY.md) too; a test keeps them in
 agreement.
 

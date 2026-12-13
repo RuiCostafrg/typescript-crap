@@ -37,7 +37,17 @@ updates:
     groups:
       framework-versions:
         patterns: ["*"]
+        update-types: [minor, patch]
     ignore:
       # Each fixture stands for one supported framework major; add a new one by hand.
-      - dependency-name: "*"
+      # Babel follows Jest: the Jest 29 fixture stays on Babel 7.
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitest/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "jest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "babel-jest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@babel/*"
         update-types: ["version-update:semver-major"]

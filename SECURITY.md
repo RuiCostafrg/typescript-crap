@@ -23,6 +23,12 @@ cannot enable or verify them.
   review requirement **through a PR**; an owner cannot independently approve
   their own PR. CODEOWNERS documents the owner. This is an explicit single-owner
   trust model, not two-person review. Required checks remain a separate rule.
+- The owner authorizes coding agents to act through the owner's GitHub account:
+  to merge PRs once every check is green, and to approve the `release` and
+  Homebrew tap environments. Where this document says the owner approves or
+  merges on GitHub, that includes these agents, so an environment approval is a
+  deliberate pause, not proof of human review. npm stage approval is the
+  exception: it needs the owner's 2FA.
 - New releases are immutable after publication: assets cannot be replaced.
 - Release tags cannot be changed/deleted, and only repository admins (currently
   the sole owner) may create matching tags. Do not add other admins casually.

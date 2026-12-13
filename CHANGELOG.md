@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 4.1.1 — 2026-12-13
 
 ### Fixed
 
 - The GitHub Action installs on Windows runner images without `unzip`, such as
   `windows-2025` 20261207. It extracts archives with the `tar.exe` that ships
-  with Windows.
+  with Windows. Update the commit or tag the Action is pinned to; changing only
+  its `version` input does not apply the fix. The CLI is unchanged from 4.1.0.
 
 ## 4.1.0 — 2026-12-09
 

@@ -28,3 +28,16 @@ updates:
       # ts-jest 29.4.15 requires typescript < 7; drop this once ts-jest supports 7.
       - dependency-name: typescript
         versions: [">=7"]
+  - package-ecosystem: npm
+    directories: [/tests/fixtures/framework-versions/*]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    reviewers: [RuiCostafrg]
+    groups:
+      framework-versions:
+        patterns: ["*"]
+    ignore:
+      # Each fixture stands for one supported framework major; add a new one by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

@@ -274,6 +274,11 @@ separate builds from privileged publication. `allow-dirty = ["ci"]` prevents
 cargo-dist from requiring its default workflow; do not overwrite release.yml
 with `dist generate`. `dist plan` still validates the packaging configuration.
 
+The owner's coding agents may do every step below with the GitHub CLI, including
+merging PRs whose checks are all green and approving GitHub environments. Only
+the npm stage approvals in step 3 need the owner in person, because they require
+the owner's npm 2FA.
+
 1. Prepare the version in an owner PR. Update `Cargo.toml`, `Cargo.lock`, and
    the changelog. Set `PREVIOUS_VERSION` in `verify-release.yml` to the latest
    published release.

@@ -42,7 +42,17 @@ cannot enable or verify them.
   cargo-dist, built binaries, or downloaded scripts. Artifacts are data. GitHub
   provenance is generated with ephemeral OIDC credentials, then assets publish
   through the job’s temporary GITHUB_TOKEN. There are no persistent deploy keys,
-  GitHub App private keys, personal tokens, or inherited secrets.
+  GitHub App private keys, or inherited secrets, and no persistent credential
+  can publish a release or a package.
+- One persistent personal token is optional: `HOMEBREW_TAP_DISPATCH_TOKEN`, a
+  fine-grained token of the owner limited to the Homebrew tap repository with
+  Actions read and write. It is stored only in the release environment, and only
+  the `homebrew-tap` job reads it. That job has no repository permissions, checks
+  out nothing, and starts the tap’s sync after a stable GitHub release. A leaked
+  token could start, cancel or disable the tap’s workflows and delete their runs,
+  but it has no permission to change the tap’s contents. The sync’s attestation
+  check, environment approval and owner merge below still apply. Without the
+  token the job does nothing.
 - npm packages (`typescript-crap` and its five platform packages) publish from a
   separate `publish-npm` job in release.yml after the GitHub release, behind a
   second owner approval in the same release environment. That job has only
@@ -68,7 +78,9 @@ cannot enable or verify them.
 - The Homebrew tap independently verifies a newer stable formula’s attestation
   against this workflow, tag and commit, then requires owner approval in its own
   homebrew environment. It opens an update PR using its own temporary token;
-  the owner merges after read-only checks pass. Sync checks run hourly or can be manually dispatched; GitHub can delay scheduled runs.
+  the owner merges after read-only checks pass. The release workflow starts the
+  sync when its dispatch token is set. It is also scheduled hourly and can be
+  dispatched manually; GitHub can delay scheduled runs.
 
 ## Verifying downloads
 

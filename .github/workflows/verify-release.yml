@@ -94,7 +94,8 @@ jobs:
           fi
           mkdir unpacked
           if [[ "$archive" == *.zip ]]; then
-            unzip "$archive" -d unpacked
+            # The Windows image may lack unzip; its own bsdtar reads zip archives.
+            "${SYSTEMROOT//\\//}/System32/tar.exe" -xf "$archive" -C unpacked
           else
             tar -xf "$archive" -C unpacked
           fi

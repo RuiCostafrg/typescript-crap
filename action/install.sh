@@ -84,6 +84,17 @@ native_path() {
   if [[ "${RUNNER_OS:-}" == Windows ]]; then cygpath -w "$1"; else printf '%s\n' "$1"; fi
 }
 
+# Windows runner images do not reliably provide unzip, but Windows ships a
+# bsdtar that reads zip archives. Git Bash's own tar does not, so name the path.
+extract_zip() {
+  if [[ "${RUNNER_OS:-}" == Windows ]]; then
+    local windows="${SYSTEMROOT:-C:/Windows}"
+    "${windows//\\//}/System32/tar.exe" -xf "$(native_path "$1")" -C "$(native_path "$2")"
+  else
+    unzip -q "$1" -d "$2"
+  fi
+}
+
 # Hash from stdin: with a file argument, GNU sha256sum prefixes the digest
 # with a backslash when the path contains one (Windows RUNNER_TEMP).
 sha256() {
@@ -182,7 +193,7 @@ for asset in "${assets[@]}"; do
 done
 
 if [[ "$archive" == *.zip ]]; then
-  unzip -q "$download/$archive" -d "$work/tool"
+  extract_zip "$download/$archive" "$work/tool"
 else
   tar -xf "$download/$archive" -C "$work/tool"
 fi
@@ -204,7 +215,8 @@ native_path "$bin_dir" >> "$GITHUB_PATH"
 } >> "$GITHUB_OUTPUT"
 
 if [[ "$helpers" == true ]]; then
-  unzip -q "$download/ts-crap-coverage-helpers.zip" -d "$work/helpers"
+  mkdir -p "$work/helpers"
+  extract_zip "$download/ts-crap-coverage-helpers.zip" "$work/helpers"
   [[ -f "$work/helpers/ts-crap-coverage-helpers/coverage.mjs" ]] \
     || fail "coverage helper bundle has an unexpected layout"
   helpers_dir=$(native_path "$work/helpers/ts-crap-coverage-helpers")

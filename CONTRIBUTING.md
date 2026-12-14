@@ -208,6 +208,12 @@ full checks. Daily advisory runs audit the default branch with read-only
 permissions. See the [release trust boundary](SECURITY.md#release-trust-boundary)
 for the actor policy.
 
+The `tests/fixtures/framework-versions` fixtures each stand for one supported
+Vitest or Jest major, so Dependabot groups their minor and patch updates and skips
+Vitest, Jest and Babel majors. When a Vitest or Jest version changes there, update the tested-version
+table in [COMPATIBILITY.md](docs/COMPATIBILITY.md) too; a test keeps them in
+agreement.
+
 ## Safety and lint policy
 
 Cargo.toml is the source of truth. It applies to both library and binary targets.

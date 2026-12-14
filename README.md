@@ -81,7 +81,9 @@ HTML, JSON, and XML reports; SARIF, JUnit and Code Quality reports are always
 complete and reject it.
 Invalid input or scan errors return exit **2**. See the
 [CLI reference](docs/CLI.md) for Git and PR modes, `ts-crap.json`, coverage
-completeness, and report options.
+completeness, and report options. Tests, mocks and generated files are scored
+unless you
+[ignore them in `ts-crap.json`](docs/CLI.md#ignore-tests-mocks-and-generated-files).
 
 ## Gate pull requests
 

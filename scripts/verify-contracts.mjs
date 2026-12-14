@@ -88,6 +88,8 @@ try {
   scan([], 2);
   for (const threshold of [-1, null, "10", true]) invalid("config", { version: 1, threshold });
   invalid("config", { version: 1, unknown: true });
+  valid("config", { $schema: "./config-v1.schema.json", version: 1 });
+  invalid("config", { $schema: null, version: 1 });
   invalid("config", { version: 2 });
   invalid("config", { version: 1, require_coverage: null });
   invalid("coverage", { ...coverage, files: { "example.ts": { sha256: "bad", lines: {} } } });

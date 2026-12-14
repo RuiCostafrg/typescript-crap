@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.2.0 — 2026-12-14
+
+### Added
+
+- `ts-crap.json` accepts a `$schema` key, so editors can complete and validate the
+  file. The scanner ignores its value. Older versions reject the key.
+
+### Changed
+
+- The CLI reference has a copyable `exclude` list for tests, mocks and generated
+  files, which are scored by default.
+- Dependencies: sha2 0.11.3 (was 0.11.1). The Action uploads SARIF with
+  github/codeql-action 4.39.6 (was 4.39.5).
+
 ## 4.1.1 — 2026-12-13
 
 ### Fixed

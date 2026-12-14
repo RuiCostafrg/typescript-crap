@@ -54,7 +54,9 @@ test and config files, which have no coverage and fail `--require-coverage`:
 }
 ```
 
-Save it as `ts-crap.json` in the project root.
+Save it as `ts-crap.json` in the project root. If `src` also holds mocks or
+generated files, see
+[how to ignore them](CLI.md#ignore-tests-mocks-and-generated-files).
 
 ## 3. Run
 

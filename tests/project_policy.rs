@@ -571,6 +571,8 @@ fn documented_ignore_recipe_keeps_only_sources() {
         "src/generated/client.mts",
         "src/mocks/handlers.ts",
         "src/user.fixture.ts",
+        "spec/helpers.ts",
+        "specs/setup.ts",
         "tests/helpers.ts",
         "vitest.config.ts",
     ];

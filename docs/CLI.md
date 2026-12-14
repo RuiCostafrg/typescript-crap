@@ -268,7 +268,7 @@ your project:
   "version": 1,
   "exclude": [
     "**/*.{test,tests,spec,specs,mock,mocks,fixture,fixtures}.{ts,tsx,mts,cts}",
-    "**/{__tests__,__mocks__,__fixtures__,test,tests,mocks,fixtures}/**",
+    "**/{__tests__,__mocks__,__fixtures__,test,tests,spec,specs,mocks,fixtures}/**",
     "**/*.config.{ts,mts,cts}",
     "**/*.{gen,generated}.{ts,tsx,mts,cts}",
     "**/{__generated__,generated}/**"

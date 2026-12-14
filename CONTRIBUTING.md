@@ -48,8 +48,8 @@ $env:TS_CRAP_SCANNER = (Resolve-Path target/debug/ts-crap.exe).Path
 node --test tests/*.test.mjs
 ```
 
-Repository JavaScript tooling is pinned in `tests/tooling/package-lock.json`:
-oxlint 1.95.0 and oxfmt 0.80.0 apply only to `scripts/*.mjs`,
+Repository JavaScript tooling versions are pinned in `tests/tooling/package.json`
+and its lockfile. oxlint and oxfmt apply only to `scripts/*.mjs`,
 `tests/*.test.mjs` and `examples/**/*.mjs` (excluding dependency directories).
 Use `npm run format --prefix tests/tooling` to format these files locally.
 CI checks formatting and never rewrites files. Tool updates must deliberately
@@ -213,6 +213,20 @@ Vitest or Jest major, so Dependabot groups their minor and patch updates and ski
 Vitest, Jest and Babel majors. When a Vitest or Jest version changes there, update the tested-version
 table in [COMPATIBILITY.md](docs/COMPATIBILITY.md) too; a test keeps them in
 agreement.
+
+Do not copy Dependabot's lockfiles for these fixtures. Each directory holds only a
+manifest and lockfile, and the tests add the workspace packages from
+`tests/fixtures/frameworks/packages`. Dependabot cannot see those packages, so it
+drops their entries and `npm ci` then fails. Take its `package.json`, then
+regenerate the lockfile in a temporary copy that has the packages:
+
+```sh
+fixture=tests/fixtures/framework-versions/jest-30
+work=$(mktemp -d)
+cp -R tests/fixtures/frameworks/packages "$fixture"/package*.json "$work"
+(cd "$work" && npm install --package-lock-only --ignore-scripts)
+cp "$work/package-lock.json" "$fixture/"
+```
 
 ## Safety and lint policy
 

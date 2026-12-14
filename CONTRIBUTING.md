@@ -48,8 +48,8 @@ $env:TS_CRAP_SCANNER = (Resolve-Path target/debug/ts-crap.exe).Path
 node --test tests/*.test.mjs
 ```
 
-Repository JavaScript tooling is pinned in `tests/tooling/package-lock.json`:
-oxlint 1.95.0 and oxfmt 0.80.0 apply only to `scripts/*.mjs`,
+Repository JavaScript tooling versions are pinned in `tests/tooling/package.json`
+and its lockfile. oxlint and oxfmt apply only to `scripts/*.mjs`,
 `tests/*.test.mjs` and `examples/**/*.mjs` (excluding dependency directories).
 Use `npm run format --prefix tests/tooling` to format these files locally.
 CI checks formatting and never rewrites files. Tool updates must deliberately

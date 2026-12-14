@@ -214,6 +214,20 @@ Vitest, Jest and Babel majors. When a Vitest or Jest version changes there, upda
 table in [COMPATIBILITY.md](docs/COMPATIBILITY.md) too; a test keeps them in
 agreement.
 
+Do not copy Dependabot's lockfiles for these fixtures. Each directory holds only a
+manifest and lockfile, and the tests add the workspace packages from
+`tests/fixtures/frameworks/packages`. Dependabot cannot see those packages, so it
+drops their entries and `npm ci` then fails. Take its `package.json`, then
+regenerate the lockfile in a temporary copy that has the packages:
+
+```sh
+fixture=tests/fixtures/framework-versions/jest-30
+work=$(mktemp -d)
+cp -R tests/fixtures/frameworks/packages "$fixture"/package*.json "$work"
+(cd "$work" && npm install --package-lock-only --ignore-scripts)
+cp "$work/package-lock.json" "$fixture/"
+```
+
 ## Safety and lint policy
 
 Cargo.toml is the source of truth. It applies to both library and binary targets.

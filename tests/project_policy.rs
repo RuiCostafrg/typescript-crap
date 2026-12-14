@@ -523,6 +523,71 @@ fn excluded_directories_reject_an_explicit_null() {
 }
 
 #[test]
+fn schema_key_is_accepted_without_changing_the_policy() {
+    let project = common::project(&[("a.ts", SOURCE)]);
+    let root = project.path();
+    config(root, json!({"version":1,"threshold":100}));
+    let without = cli(root, &[], 0);
+    // Nothing exists at this path: the value must never be resolved.
+    config(
+        root,
+        json!({"$schema":"./missing.schema.json","version":1,"threshold":100}),
+    );
+    assert_eq!(cli(root, &[], 0), without);
+    for value in [json!(null), json!(1), json!({})] {
+        config(root, json!({"$schema":value,"version":1}));
+        let error = scan(&ScanOptions {
+            root: root.into(),
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(
+            format!("{error:#}").contains("invalid project configuration"),
+            "{error:#}"
+        );
+    }
+}
+
+#[test]
+/// The copyable configuration in docs/CLI.md must do what the text claims.
+fn documented_ignore_recipe_keeps_only_sources() {
+    let guide = include_str!("../docs/CLI.md").replace("\r\n", "\n");
+    let recipe = guide
+        .split_once("<!-- recipe: ignore-non-sources -->\n```json\n")
+        .and_then(|(_, rest)| rest.split_once("\n```"))
+        .map(|(recipe, _)| recipe)
+        .expect("docs/CLI.md lost the ignore recipe");
+    let sources = ["src/app.ts", "src/contest.ts", "src/generator.ts"];
+    let ignored = [
+        "src/__fixtures__/user.ts",
+        "src/__generated__/graphql.ts",
+        "src/__mocks__/fs.ts",
+        "src/__tests__/app.ts",
+        "src/api.mock.ts",
+        "src/api/client.gen.ts",
+        "src/api/types.generated.ts",
+        "src/app.spec.tsx",
+        "src/app.test.ts",
+        "src/generated/client.mts",
+        "src/mocks/handlers.ts",
+        "src/user.fixture.ts",
+        "tests/helpers.ts",
+        "vitest.config.ts",
+    ];
+    let files: Vec<_> = sources
+        .iter()
+        .chain(&ignored)
+        .map(|path| (*path, SOURCE))
+        .collect();
+    let project = common::project(&files);
+    let root = project.path();
+    let flags = ["--threshold", "100"];
+    assert_eq!(paths(&cli(root, &flags, 0)).len(), files.len());
+    config(root, serde_json::from_str(recipe).unwrap());
+    assert_eq!(paths(&cli(root, &flags, 0)), sources);
+}
+
+#[test]
 /// A directory walk reports the same paths, and protects the same inputs, as
 /// selecting every file explicitly (which always resolves each path in full).
 fn walked_and_explicit_selection_agree_on_unicode_and_mixed_case_names() {

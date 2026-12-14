@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `ts-crap.json` accepts a `$schema` key, so editors can complete and validate the
+  file. The scanner ignores its value.
+
 ## 4.1.1 — 2026-12-13
 
 ### Fixed

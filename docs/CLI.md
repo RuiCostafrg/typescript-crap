@@ -245,6 +245,43 @@ ancestor config is loaded, so results do not depend on the caller's directory.
 }
 ```
 
+For completion and validation in your editor, add a `$schema` key (ts-crap 4.2.0
+or later). The scanner ignores its value and never fetches it. Older scanners
+reject the key as unknown.
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/RuiCostafrg/typescript-crap/main/schemas/config-v1.schema.json",
+  "version": 1
+}
+```
+
+### Ignore tests, mocks and generated files
+
+Tests, mocks and generated sources are scored unless you exclude them. This
+configuration leaves out the common naming conventions; keep the lines that match
+your project:
+
+<!-- recipe: ignore-non-sources -->
+```json
+{
+  "version": 1,
+  "exclude": [
+    "**/*.{test,tests,spec,specs,mock,mocks,fixture,fixtures}.{ts,tsx,mts,cts}",
+    "**/{__tests__,__mocks__,__fixtures__,test,tests,mocks,fixtures}/**",
+    "**/*.config.{ts,mts,cts}",
+    "**/*.{gen,generated}.{ts,tsx,mts,cts}",
+    "**/{__generated__,generated}/**"
+  ]
+}
+```
+
+Excluded files are not scored in any mode, including `--diff`, `--pr` and
+explicitly named paths, so check that no hand-written source matches. `--exclude`
+on the command line replaces this list instead of adding to it.
+
+### Excluded directories
+
 `excluded_directories` (ts-crap 2.4.0 or later) replaces the built-in excluded
 directory names. Each entry is one non-empty directory name, matched at any depth. Path
 separators (`/`, `\`), NUL characters, `.`, `..` and duplicates are invalid;

@@ -8,6 +8,10 @@
     "version"
   ],
   "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Schema URL or path for editors. The scanner ignores it. Requires ts-crap 4.2.0 or later."
+    },
     "version": {
       "const": 1
     },

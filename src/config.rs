@@ -7,6 +7,9 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
+    /// Editor hint naming the JSON Schema; never read, fetched or validated.
+    #[serde(rename = "$schema", default, deserialize_with = "present_text")]
+    _schema: Option<String>,
     version: u32,
     #[serde(default)]
     include: Vec<String>,
@@ -38,6 +41,12 @@ fn present_list<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<Vec<String>>, D::Error> {
     Vec::deserialize(deserializer).map(Some)
+}
+
+fn present_text<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    String::deserialize(deserializer).map(Some)
 }
 
 /// Directory names skipped during source selection unless configuration replaces them.
@@ -123,6 +132,7 @@ impl Rules {
                         .is_err_and(|entry| entry.kind() == std::io::ErrorKind::NotFound) =>
             {
                 Config {
+                    _schema: None,
                     version: 1,
                     include: vec![],
                     exclude: vec![],

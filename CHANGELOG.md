@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.2.0 — 2026-12-14
+## 4.2.0 — 2026-12-15
 
 ### Added
 
@@ -11,6 +11,8 @@
 
 - The CLI reference has a copyable `exclude` list for tests, mocks and generated
   files, which are scored by default.
+- The README and npm page have a clearer first run and the Workshop mascot. The
+  npm page now says that a failed gate exits 1 only with `--fail-on-violation`.
 - Dependencies: sha2 0.11.3 (was 0.11.1). The Action uploads SARIF with
   github/codeql-action 4.39.6 (was 4.39.5).
 

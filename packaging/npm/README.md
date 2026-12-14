@@ -1,13 +1,20 @@
+<img alt="Workshop dog illustration for typescript-crap" src="https://raw.githubusercontent.com/RuiCostafrg/typescript-crap/main/docs/workshop-mascot.webp" width="640">
+
 # typescript-crap
 
-Source-aware CRAP scores for TypeScript functions: the `ts-crap` quality gate
-and its Vitest/Jest coverage helpers, from
-[RuiCostafrg/typescript-crap](https://github.com/RuiCostafrg/typescript-crap).
+**Find the TypeScript functions most worth testing next.** This package has the
+`ts-crap` scanner, which combines complexity with line coverage, and its
+Vitest/Jest coverage helpers. See the
+[full documentation](https://github.com/RuiCostafrg/typescript-crap#readme).
 
 ```sh
-npm install --save-dev typescript-crap
-npx ts-crap --root . --threshold 30
+npm install --save-dev --save-exact typescript-crap
+npx ts-crap --root . --only-failing --sort crap --top 20
 ```
+
+This lists up to 20 functions that score above the default threshold of 10.
+Without coverage input, every function counts as untested; the `coverage`
+command below collects it.
 
 The package installs a prebuilt native scanner for Linux (x64, arm64; static,
 so glibc and musl both work), macOS (x64, arm64) and Windows (x64). The
@@ -22,7 +29,8 @@ platform packages are optional dependencies.
 ## Commands
 
 - `ts-crap ARGS`: the scanner. Arguments, output and exit codes match the
-  standalone binary: 0 pass, 1 quality gate failed, 2 error.
+  standalone binary: 0 scan completed, 2 error. With `--fail-on-violation`, a
+  failed quality gate exits 1.
 - `typescript-crap ARGS`: the same scanner, so one-off runs work with
   `npx typescript-crap@VERSION ARGS`.
 - `typescript-crap coverage ARGS`: the one-step Vitest/Jest coverage command

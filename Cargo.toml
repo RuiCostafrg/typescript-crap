@@ -20,6 +20,8 @@ include = [
     "/LICENSE*",
     "/assets/icon.svg",
     "/assets/readme-banner.svg",
+    "/docs/workshop-mascot.gif",
+    "/docs/workshop-mascot.webp",
     "/packaging/**",
     "/docs/*.md",
     "/docs/adr/*.md",

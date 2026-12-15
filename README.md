@@ -1,23 +1,32 @@
-![typescript-crap banner](assets/readme-banner.svg)
+<img alt="Workshop dog illustration for typescript-crap" src="docs/workshop-mascot.webp" width="640">
 
 # ts-crap
 
-**Find TypeScript functions that are complex and under-tested.** ts-crap is a
-Rust CLI that combines cyclomatic complexity and line coverage into a CRAP score
-for each function. Scan a project while you work, or gate changed files in CI
-and use a baseline to catch new or worsening violations.
+**Find the TypeScript functions most worth testing next.** ts-crap combines
+cyclomatic complexity with line coverage, so two equally complex functions can
+get very different scores. Start with a ranked list, then gate only new or
+worsening violations in CI.
+
+[Install](#install) · [Coverage](#use-coverage-from-your-tests) · [Reports](#scan-and-report) · [CI](#gate-pull-requests) · [Benchmarks](#performance) · [Guides](#documentation)
 
 ## Install
 
-From your TypeScript project root:
+Run these commands in your TypeScript project. The npm package is
+`typescript-crap`; the installed command is `ts-crap`.
 
 ```sh
 npm install --save-dev --save-exact typescript-crap
 npx ts-crap --root . --only-failing --sort crap --top 20
 ```
 
-The npm package is `typescript-crap` and its installed command is `ts-crap`.
-For a one-off run, use `npx typescript-crap@4.1.1` to select this package. Keep optional npm
+This lists up to 20 functions flagged by policy. **No coverage input means 0%
+coverage for scoring.** Treat the first list as a complexity screen, not proof
+that your tests missed those functions.
+
+<details>
+<summary>One-off runs, Yarn, Homebrew and standalone binaries</summary>
+
+For a one-off run, use `npx typescript-crap@4.1.1`. Keep optional npm
 dependencies enabled so your package manager installs the platform binary.
 On Yarn Plug'n'Play, run `yarn ts-crap`.
 
@@ -33,6 +42,8 @@ Android/Termux, build from source.
 - **Source** — run `cargo install --locked --path .` from this checkout with
   Rust 1.90+ and a C compiler.
 
+</details>
+
 ## Use coverage from your tests
 
 With Node 24+ and Vitest or Jest installed, configure coverage to include your
@@ -47,15 +58,34 @@ npx typescript-crap coverage --framework vitest --scan
 ```
 
 On Yarn Plug’n’Play, set `nodeLinker: node-modules` for coverage collection.
-The collector binds coverage to the source bytes it tested. Without coverage
-evidence, the scanner treats a function as uncovered. A function with
-complexity 4 scores **20** at 0% coverage, **6** at 50%, and **4** at 100%.
+The collector binds coverage to the source bytes it tested. Collect fresh evidence
+after editing a file; don't apply a stale report to changed code.
 
-`CRAP = complexity² × (1 − coverage)³ + complexity`, where coverage is a
-fraction between 0 and 1. Scores strictly above the threshold fail. The
-default threshold is 10. See the [scoring contract](docs/CLI.md#scoring-contract)
-and [coverage helpers](docs/COVERAGE_HELPERS.md) for standalone collection and
-Istanbul or LCOV imports.
+### Read a score
+
+`CRAP = complexity² × (1 − coverage)³ + complexity`, where coverage is a fraction
+from 0 to 1. The default threshold is 10; only scores **above** it violate that rule.
+
+| Complexity | Line coverage | Score | Above 10? |
+| ---: | ---: | ---: | --- |
+| 4 | 0% | 20 | Yes |
+| 4 | 50% | 6 | No |
+| 4 | 100% | 4 | No |
+
+See the [scoring contract](docs/CLI.md#scoring-contract) and
+[coverage helpers](docs/COVERAGE_HELPERS.md) for standalone collection, Istanbul
+and LCOV imports.
+
+### Which check should I use?
+
+| Your question | Start here |
+| --- | --- |
+| Are there too many paths through a function? | [ESLint's complexity rule](https://eslint.org/docs/latest/rules/complexity) checks that directly, without running tests. |
+| Which complex functions are poorly covered? | **ts-crap** ranks individual functions and can compare a PR with a baseline. |
+| Would a test catch an incorrect condition? | [Oximut](https://github.com/RuiCostafrg/oximut) mutates code. A covered line alone can't answer this. |
+
+You can also [import Oximut evidence](docs/MUTATION_EVIDENCE.md) for a separate
+gate on surviving or uncovered mutants.
 
 ## Scan and report
 
@@ -97,30 +127,58 @@ full-project scan. It pins both the action commit and the scanner version.
     scan: true
 ```
 
-The action verifies release provenance and the archive digest before installing.
-For an existing codebase, capture and review a baseline, then use
-`--baseline` to detect new or worsening violations. For direct scans, add
-`--fail-on-violation` to make those violations fail CI. See the
-[CI adoption guide](docs/CI_ADOPTION.md) for coverage collection, baseline
-review, checkout setup, and SARIF upload.
+**This Action enforces the gate**: its [scan script](action/scan.sh) sets
+`TS_CRAP_FAIL_ON_VIOLATION=1`. Direct CLI scans are advisory unless you opt in.
+The Action verifies release provenance and the archive digest before installing.
+The minimal example doesn't generate coverage; add [coverage collection](#use-coverage-from-your-tests)
+before judging test quality.
+
+For an existing codebase, capture a baseline with the same scope, policy and
+coverage settings you'll use in CI. Assuming a fresh `coverage.json`:
+
+```sh
+npx ts-crap --root . --coverage coverage.json --write-baseline crap-baseline.json
+```
+
+Review and commit the baseline. For subsequent scans, regenerate coverage first:
+
+```sh
+npx ts-crap --root . --coverage coverage.json --baseline crap-baseline.json --fail-on-violation
+```
+
+See the [CI adoption guide](docs/CI_ADOPTION.md) for checkout history, baseline
+review and SARIF uploads.
 
 ## Performance
 
-On one GitHub-hosted Linux x86-64 runner, the compact-score build that preceded
-v3.0.0 scanned the pinned VS Code corpus and wrote a 184 MB JSON report. It
-reported 431,594 functions from 15,246 files and flagged 50 files it could
-not parse. The v2.6.1 baseline and the compact-score build produced identical
-report bytes.
+**431,594 functions in 15,246 VS Code files.** The compact-score build
+(`76677b6`, before v3.0.0) scanned commit `f42f0a1` and wrote a 184 MB JSON
+report. The scanner reported 50 syntax errors. The candidate and v2.6.1
+produced byte-identical JSON, including those diagnostics.
 
 | Linux build | Scan + JSON, median (range) | Peak RSS, v2.6.1 → compact-score build |
 | --- | ---: | ---: |
 | glibc | 15.2 s (15.2–15.4 s) | 259 → 242 MiB |
 | static musl | 19.1 s (19.0–19.2 s) | 213 → 201 MiB |
 
-Three runs per build after warmup with the output initially absent. Peak RSS
-figures are medians. The timing ranges overlap with v2.6.1 on both builds.
-See the [raw results](docs/measurements/vscode-hosted-compact-score-2026-11-20.json)
-and [benchmark instructions](docs/PERFORMANCE.md#real-corpus-benchmark).
+**What changed:** lower median peak RSS in this run. The timing ranges overlap
+with v2.6.1 on both builds, so this is not evidence of a speedup. The benchmark
+used one Linux x86-64 GitHub runner on November 20, 2026, three runs per build
+after warmup, an initially absent output file and no test or coverage collection.
+These are not timings for 4.x or for a competing tool.
+
+[Raw data and report hashes](docs/measurements/vscode-hosted-compact-score-2026-11-20.json) · [Reproduce the benchmark](docs/PERFORMANCE.md#real-corpus-benchmark)
+
+<details>
+<summary>Meet the Workshop mascot 🐾</summary>
+
+![Illustrated brindle Workshop dog, typescript-crap mascot](docs/workshop-mascot.gif)
+
+[View the still illustration](docs/workshop-mascot.webp).
+
+[More project mascots at Rui’s Workshop](https://rui-dog-portfolio.joseruiacosta.chatgpt.site).
+
+</details>
 
 ## Documentation
 

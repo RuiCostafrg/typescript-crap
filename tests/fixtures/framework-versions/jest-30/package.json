@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "@babel/core": "8.1.5",
+    "@babel/core": "8.1.7",
     "@babel/plugin-transform-modules-commonjs": "8.1.5",
     "@babel/preset-typescript": "8.1.5",
     "babel-jest": "30.5.2",

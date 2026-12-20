@@ -1,0 +1,94 @@
+use vstd::prelude::*;
+
+verus! {
+
+// The driver inserts the production struct, signature and body here.
+@LIMITS@
+
+@WAIT_SIGNATURE@ -> (wait: bool)
+    ensures
+        !wait <==> (handed_out < limits.window && (
+            in_flight_bytes == 0 || limits.bytes == usize::MAX
+                || in_flight_bytes + size <= limits.bytes
+        )),
+@WAIT_BODY@
+
+// Clear the positive denominator n³ in CC² × (1 − h/n)³ + CC.
+spec fn cube(n: int) -> int {
+    n * n * n
+}
+
+spec fn score(c: int, h: int, n: int) -> int {
+    c * c * cube(n - h) + c * cube(n)
+}
+
+#[verifier::nonlinear]
+proof fn bounds(c: int, h: int, n: int)
+    requires c > 0, 0 <= h <= n, n > 0,
+    ensures
+        c * cube(n) <= score(c, h, n) <= (c * c + c) * cube(n),
+        (score(c, h, n) == c * cube(n)) <==> (h == n),
+        (score(c, h, n) == (c * c + c) * cube(n)) <==> (h == 0),
+{
+}
+
+#[verifier::nonlinear]
+proof fn more_coverage(c: int, h: int, k: int, n: int)
+    requires c > 0, 0 <= h < k <= n,
+    ensures score(c, k, n) < score(c, h, n),
+{
+}
+
+// Executable reference for the replay below. Every intermediate must fit u128.
+#[verifier::nonlinear]
+fn numerator(complexity: u32, hits: u16, total: u16) -> (r: u128)
+    requires hits <= total, total > 0,
+    ensures r == score(complexity as int, hits as int, total as int),
+{
+    let c = complexity as u128;
+    let n = total as u128;
+    let u = (total - hits) as u128;
+    c * c * u * u * u + c * n * n * n
+}
+
+} // verus!
+
+// Ordinary Rust from here on. Exercise the scanner's f64 expressions as compiled.
+mod mutation {
+    @CRAP@
+}
+
+fn check(complexity: u32, cov: f64, expected: f64) {
+    struct Method { complexity: u32 }
+    struct Context { threshold: f64 }
+    let method = Method { complexity };
+    for threshold in [expected.next_down(), expected, expected.next_up()] {
+        let context = Context { threshold };
+        #[allow(unused_mut)]
+        let (raw, fail) = {
+            @DECISION@
+            (crap, failed)
+        };
+        assert_eq!(raw, expected, "complexity {complexity}, coverage {cov}");
+        assert_eq!(fail, threshold < expected, "score {raw}, threshold {threshold}");
+    }
+}
+
+fn main() {
+    // All operations are exact here. n is a power of two and the numerator
+    // is at most (65535² + 65535) × 128³, less than 2^53.
+    let mut cases = 0;
+    for c in [1, 2, 4, 5, 10, 31, 100, 1024, 65535] {
+        for n in [1, 2, 4, 8, 16, 32, 64, 128] {
+            for h in 0..=n {
+                let expected = numerator(c, h, n) as f64 / f64::from(n).powi(3);
+                check(c, f64::from(h) / f64::from(n), expected);
+                cases += 1;
+            }
+        }
+    }
+
+    // A non-dyadic fraction from tests/cli.rs. The raw f64 lies above 6.6.
+    check(5, 3.0 / 5.0, 6.6_f64.next_up());
+    println!("{cases} exact score and threshold cases plus the 6.6 regression passed");
+}

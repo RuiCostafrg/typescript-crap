@@ -273,6 +273,45 @@ fn threshold_is_strict_and_selected_files_are_deduplicated() {
 }
 
 #[test]
+fn gate_compares_the_raw_score_when_the_displayed_score_equals_the_threshold() {
+    use sha2::{Digest, Sha256};
+    // Complexity 5 at 60% coverage is 6.6 on paper but 6.6000000000000005 as f64.
+    let source = "export function f(a:number){\nif(a===1)a++;\nif(a===2)a++;\nif(a===3)a++;\nif(a===4)a++;\nreturn a;\n}\n";
+    let dir = project(&[("a.ts", source)]);
+    let coverage = dir.path().join("coverage.json");
+    let report = serde_json::json!({"version":1,"files":{"a.ts":{
+        "sha256":hex::encode(Sha256::digest(source.as_bytes())),
+        "lines":{"2":1,"3":1,"4":1,"5":0,"6":0}
+    }}});
+    fs::write(&coverage, report.to_string()).unwrap();
+    let scan = |threshold: &str, format: &str| {
+        at(
+            dir.path(),
+            &[
+                "--coverage",
+                coverage.to_str().unwrap(),
+                "--threshold",
+                threshold,
+                "--format",
+                format,
+            ],
+        )
+    };
+
+    let text = scan("6.6", "text");
+    assert_eq!(text.status.code(), Some(1));
+    let text = String::from_utf8(text.stdout).unwrap();
+    assert!(text.contains("60.0%  6.600  FAIL"), "{text}");
+
+    let failing = json(&scan("6.6", "json"));
+    assert_eq!(failing["functions"][0]["failed"], true);
+    let raw = failing["functions"][0]["crap"].as_f64().unwrap();
+    assert!(raw > 6.6, "{raw}");
+    // The exact raw score is a tie, and ties pass.
+    assert_eq!(scan(&raw.to_string(), "json").status.code(), Some(0));
+}
+
+#[test]
 fn zero_threshold_is_valid_and_invalid_thresholds_fail_during_argument_parsing() {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(at(dir.path(), &["--threshold=0"]).status.code(), Some(0));

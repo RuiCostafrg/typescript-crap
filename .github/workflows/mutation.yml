@@ -14,7 +14,7 @@ jobs:
     name: mutants shard ${{ matrix.shard }}/4
     if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -39,7 +39,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           set +e
-          cargo mutants -j 2 --jobserver-tasks 2 --timeout 60 --build-timeout 180 \
+          # Slow hosted runners take over 60 s for the unmutated baseline (usually 20 s).
+          cargo mutants -j 2 --jobserver-tasks 2 --timeout 180 --build-timeout 180 \
             --shard "$SHARD/4" --sharding round-robin
           status=$?
           # Exit 2 means survivors; the combined score gate decides their impact.

@@ -116,7 +116,7 @@ export function detectFramework(root) {
   if (existsSync(manifest)) {
     let json;
     try {
-      json = parseUniqueJson(readFileSync(manifest, "utf8"));
+      json = readManifest(manifest);
     } catch (error) {
       throw new Error(`Cannot read ${manifest} for framework detection: ${error.message}`);
     }
@@ -136,15 +136,28 @@ export function detectFramework(root) {
   );
 }
 
+/**
+ * Parse a package.json as npm and Node do: one leading UTF-8 byte order mark is
+ * not part of the JSON text. Duplicate keys stay errors.
+ */
+export function readManifest(file) {
+  const text = readFileSync(file, "utf8");
+  return parseUniqueJson(text.startsWith("\uFEFF") ? text.slice(1) : text);
+}
+
 /** Find an installed package from ROOT upwards, as Node resolution would for hoisted workspaces. */
 export function findPackage(root, name) {
   for (let directory = root; ; directory = path.dirname(directory)) {
     const manifest = path.join(directory, "node_modules", name, "package.json");
-    if (existsSync(manifest))
-      return {
-        directory: path.dirname(manifest),
-        manifest: parseUniqueJson(readFileSync(manifest, "utf8")),
-      };
+    if (existsSync(manifest)) {
+      let json;
+      try {
+        json = readManifest(manifest);
+      } catch (error) {
+        throw new Error(`Cannot read ${manifest}: ${error.message}`, { cause: error });
+      }
+      return { directory: path.dirname(manifest), manifest: json };
+    }
     if (path.dirname(directory) === directory) return null;
   }
 }

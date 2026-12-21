@@ -212,6 +212,23 @@ test("framework detection reads filenames and package.json without evaluating co
   assert.throws(() => detectFramework(duplicate), /Cannot read .*package\.json/);
 });
 
+test("package.json files with a UTF-8 byte order mark are read as npm reads them", async (t) => {
+  const bom = "\uFEFF";
+  assert.equal(detectFramework(await project(t, { "package.json": `${bom}{"jest":{}}` })), "jest");
+  const root = await project(t, {
+    "node_modules/some-tool/package.json": `${bom}{"name":"some-tool","version":"1.2.3"}`,
+  });
+  assert.equal(findPackage(root, "some-tool").manifest.version, "1.2.3");
+  // Only one leading mark is ignored; a duplicate key is still an error, and it names the file.
+  const doubled = await project(t, { "package.json": `${bom}${bom}{"jest":{}}` });
+  assert.throws(() => detectFramework(doubled), /Cannot read .*package\.json/);
+  const duplicate = await project(t, { "node_modules/dup/package.json": '{"a":1,"a":2}' });
+  assert.throws(
+    () => findPackage(duplicate, "dup"),
+    /Cannot read .*node_modules.*dup.*package\.json/,
+  );
+});
+
 test("reporter and directory flags match each framework, provider and format", () => {
   assert.deepEqual(
     frameworkArguments("vitest", { format: "json", directory: "/d", extra: ["-t", "x"] }),

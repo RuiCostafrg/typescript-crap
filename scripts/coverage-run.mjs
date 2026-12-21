@@ -305,10 +305,12 @@ export function helperVersion(directory = here) {
  * Quote for POSIX sh, or for PowerShell on Windows (the Windows Actions default).
  * Single quotes keep `$`, `%` and backslashes literal in both; cmd.exe has no
  * literal quoting, so its users should prefer --scan for unusual paths.
+ * PowerShell reads an unquoted `,` as the array operator and a leading `@` as
+ * splatting or an array/hash literal, so on Windows both are always quoted.
  */
 export function shellQuote(value, platform = process.platform) {
   if (platform === "win32")
-    return /^[\w@+=:,./\\-]+$/.test(value) ? value : `'${value.replaceAll("'", "''")}'`;
+    return /^[\w+=:./\\-]+$/.test(value) ? value : `'${value.replaceAll("'", "''")}'`;
   return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
 }
 

@@ -392,6 +392,11 @@ test("scanner command and quoting are copy-paste safe", () => {
   assert.equal(shellQuote("C:\\Users\\a b\\x.json", "win32"), "'C:\\Users\\a b\\x.json'");
   assert.equal(shellQuote("C:\\it's", "win32"), "'C:\\it''s'");
   assert.equal(shellQuote("C:\\tmp\\x.json", "win32"), "C:\\tmp\\x.json");
+  // PowerShell: an unquoted comma builds an array and a leading @ splats or starts a literal.
+  assert.equal(shellQuote("C:\\work\\app,v2", "win32"), "'C:\\work\\app,v2'");
+  assert.equal(shellQuote("@scope", "win32"), "'@scope'");
+  assert.equal(shellQuote("a@b", "win32"), "'a@b'");
+  assert.equal(shellQuote("/work/app,v2", "linux"), "/work/app,v2", "commas are plain words in sh");
   assert.equal(
     formatCommand(["ts-crap", "--root", "C:\\Users\\Jane Doe\\app"], "win32"),
     "ts-crap --root 'C:\\Users\\Jane Doe\\app'",

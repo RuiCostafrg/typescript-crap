@@ -305,8 +305,9 @@ export function helperVersion(directory = here) {
  * Quote for POSIX sh, or for PowerShell on Windows (the Windows Actions default).
  * Single quotes keep `$`, `%` and backslashes literal in both; cmd.exe has no
  * literal quoting, so its users should prefer --scan for unusual paths.
- * PowerShell reads an unquoted `,` as the array operator and a leading `@` as
- * splatting or an array/hash literal, so on Windows both are always quoted.
+ * On Windows `,` and `@` are quoted too: PowerShell reads a leading `@` as
+ * splatting, and hands an unquoted `a,b` to a script, such as the .ps1 wrapper
+ * npm installs for ts-crap, as an array that no longer arrives as one argument.
  */
 export function shellQuote(value, platform = process.platform) {
   if (platform === "win32")

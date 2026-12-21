@@ -392,7 +392,7 @@ test("scanner command and quoting are copy-paste safe", () => {
   assert.equal(shellQuote("C:\\Users\\a b\\x.json", "win32"), "'C:\\Users\\a b\\x.json'");
   assert.equal(shellQuote("C:\\it's", "win32"), "'C:\\it''s'");
   assert.equal(shellQuote("C:\\tmp\\x.json", "win32"), "C:\\tmp\\x.json");
-  // PowerShell: an unquoted comma builds an array and a leading @ splats or starts a literal.
+  // PowerShell splats a leading @, and gives npm's .ps1 wrappers an unquoted a,b as an array.
   assert.equal(shellQuote("C:\\work\\app,v2", "win32"), "'C:\\work\\app,v2'");
   assert.equal(shellQuote("@scope", "win32"), "'@scope'");
   assert.equal(shellQuote("a@b", "win32"), "'a@b'");

@@ -212,6 +212,23 @@ test("framework detection reads filenames and package.json without evaluating co
   assert.throws(() => detectFramework(duplicate), /Cannot read .*package\.json/);
 });
 
+test("package.json files with a UTF-8 byte order mark are read as npm reads them", async (t) => {
+  const bom = "\uFEFF";
+  assert.equal(detectFramework(await project(t, { "package.json": `${bom}{"jest":{}}` })), "jest");
+  const root = await project(t, {
+    "node_modules/some-tool/package.json": `${bom}{"name":"some-tool","version":"1.2.3"}`,
+  });
+  assert.equal(findPackage(root, "some-tool").manifest.version, "1.2.3");
+  // Only one leading mark is ignored; a duplicate key is still an error, and it names the file.
+  const doubled = await project(t, { "package.json": `${bom}${bom}{"jest":{}}` });
+  assert.throws(() => detectFramework(doubled), /Cannot read .*package\.json/);
+  const duplicate = await project(t, { "node_modules/dup/package.json": '{"a":1,"a":2}' });
+  assert.throws(
+    () => findPackage(duplicate, "dup"),
+    /Cannot read .*node_modules.*dup.*package\.json/,
+  );
+});
+
 test("reporter and directory flags match each framework, provider and format", () => {
   assert.deepEqual(
     frameworkArguments("vitest", { format: "json", directory: "/d", extra: ["-t", "x"] }),
@@ -582,8 +599,28 @@ test("every run uses a new private directory and an explicit output must be fres
   const second = JSON.parse(await fs.readFile(path.join(root, "framework-args.json"), "utf8"))
     .find((arg) => arg.startsWith("--coverage.reportsDirectory="))
     .split("=")[1];
-  await fs.rm(second, { recursive: true });
+  assert.match(path.basename(path.dirname(second)), /^ts-crap-run-/);
+  await fs.rm(path.dirname(second), { recursive: true });
   assert.notEqual(second, directory);
+});
+
+test("the framework writes inside the private run directory, never to it", async (t) => {
+  const root = await withFramework(t, "vitest");
+  // Vitest's coverage.clean deletes and recreates its reports directory, so that
+  // directory must not be the one that carries the private permissions.
+  const result = runHelper(root, ["--framework", "vitest"]);
+  assert.equal(result.status, 0, result.stderr);
+  const reports = JSON.parse(await fs.readFile(path.join(root, "framework-args.json"), "utf8"))
+    .find((arg) => arg.startsWith("--coverage.reportsDirectory="))
+    .split("=")[1];
+  // Check the layout before cleaning up, so a regression cannot point the cleanup
+  // at the system temporary directory.
+  assert.equal(path.basename(reports), "reports");
+  assert.match(path.basename(path.dirname(reports)), /^ts-crap-run-/);
+  const run = path.dirname(reports);
+  t.after(() => fs.rm(run, { recursive: true, force: true }));
+  if (process.platform !== "win32") assert.equal((await fs.stat(run)).mode & 0o777, 0o700);
+  await fs.access(path.join(run, "native-coverage.json"));
 });
 
 test("project configuration is protected and failures keep exit codes without publishing", async (t) => {

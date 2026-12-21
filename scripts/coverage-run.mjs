@@ -438,7 +438,11 @@ async function main() {
   if (options.scan) await checkScanner(scanner);
   // A new private directory guarantees fresh reporter and native destinations.
   const directory = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "ts-crap-run-")));
-  const input = path.join(directory, reportName(options.format));
+  // The framework gets a subdirectory, never the private directory itself: Vitest
+  // deletes and recreates its reports directory (coverage.clean) with default
+  // permissions, which would make a directory it was given readable by others.
+  const reports = path.join(directory, "reports");
+  const input = path.join(reports, reportName(options.format));
   const output = options.output
     ? path.resolve(options.output)
     : path.join(directory, "native-coverage.json");
@@ -465,7 +469,7 @@ async function main() {
     ...frameworkArguments(framework, {
       provider,
       format: options.format,
-      directory,
+      directory: reports,
       extra: options.extra,
     }),
   ]);

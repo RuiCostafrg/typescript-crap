@@ -412,7 +412,7 @@ test("scanner command and quoting are copy-paste safe", () => {
   // PowerShell splats a leading @, and gives npm's .ps1 wrappers an unquoted a,b as an array.
   assert.equal(shellQuote("C:\\work\\app,v2", "win32"), "'C:\\work\\app,v2'");
   assert.equal(shellQuote("@scope", "win32"), "'@scope'");
-  assert.equal(shellQuote("a@b", "win32"), "'a@b'");
+  assert.equal(shellQuote("typescript-crap@4.2.0", "win32"), "typescript-crap@4.2.0");
   assert.equal(shellQuote("/work/app,v2", "linux"), "/work/app,v2", "commas are plain words in sh");
   assert.equal(
     formatCommand(["ts-crap", "--root", "C:\\Users\\Jane Doe\\app"], "win32"),

@@ -47,7 +47,8 @@ against the checksum before extracting. On macOS use
 `shasum -a 256 -c ts-crap-coverage-helpers.zip.sha256`; on Linux use
 `sha256sum -c ts-crap-coverage-helpers.zip.sha256`. In PowerShell compare
 `Get-FileHash ts-crap-coverage-helpers.zip -Algorithm SHA256` with the downloaded
-checksum, then use `Expand-Archive ts-crap-coverage-helpers.zip`.
+checksum, then use `Expand-Archive ts-crap-coverage-helpers.zip -DestinationPath .`.
+Without `-DestinationPath`, PowerShell nests the helpers one directory deeper.
 
 Keep the extracted `ts-crap-coverage-helpers` directory intact. Both entry points
 use sibling modules, including the loader hook. Move the directory anywhere you

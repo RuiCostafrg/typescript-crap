@@ -1,5 +1,27 @@
 # Changelog
 
+## 4.2.1 — 2026-12-22
+
+### Fixed
+
+- The one-step coverage command accepts a `package.json` that starts with a UTF-8
+  byte order mark, as npm and Node do. If a dependency's `package.json` cannot be
+  parsed, the error names the file.
+- The one-step coverage command keeps its run directory private with Vitest, which
+  used to delete it and create it again with default permissions. The framework
+  now writes to `reports/` inside that directory.
+- On Windows, the scan command printed after collection quotes values that contain
+  a comma or start with `@`, so PowerShell passes them on unchanged.
+- The example GitHub Actions workflows give the coverage helper the reviewed policy
+  from the base branch, like the scanner. Before, a PR that changed
+  `excluded_directories` could fail the gate. If you copied one, add
+  `--config "$run_dir/reviewed-policy.json"` to the helper command and use
+  ts-crap 2.4.0 or later.
+
+### Changed
+
+- Dependencies: tree-sitter 0.27.3 (was 0.27.2).
+
 ## 4.2.0 — 2026-12-15
 
 ### Added

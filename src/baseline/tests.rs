@@ -6,6 +6,7 @@ fn report(entries: &[(&str, &str, u8, f64)]) -> Report {
     Report {
         version: 1,
         source_paths: Vec::new(),
+        first_missing_coverage: None,
         threshold: 10.0,
         files_scanned: 1,
         failed: entries.iter().any(|entry| entry.3 > 10.0),

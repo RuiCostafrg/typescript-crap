@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
-      # Choose a published release containing the standalone helper bundle.
-      TS_CRAP_VERSION: '1.0.0'
+      # Use 2.4.0 or later: its helper bundle reads excluded_directories from --config.
+      TS_CRAP_VERSION: '4.2.0'
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,6 +53,7 @@ jobs:
           git show "$BASE_SHA:ts-crap.json" > "$run_dir/reviewed-policy.json"
           git show "$BASE_SHA:crap-baseline.json" > "$run_dir/reviewed-baseline.json"
           node "$TS_CRAP_HELPERS/import-coverage.mjs" --root . --format istanbul \
+            --config "$run_dir/reviewed-policy.json" \
             --input "$run_dir/raw/coverage-final.json" --output "$run_dir/native.json" -- \
             npx vitest run --coverage --coverage.provider=istanbul \
             --coverage.reporter=json --coverage.reportsDirectory="$run_dir/raw"

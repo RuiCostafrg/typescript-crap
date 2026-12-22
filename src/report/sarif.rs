@@ -44,8 +44,8 @@ struct Finding<'a> {
     message: Message<'a>,
     #[serde(skip_serializing_if = "Option::is_none")]
     partial_fingerprints: Option<Fingerprints<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    locations: Option<[Location; 1]>,
+    /// GitHub code scanning rejects a whole report over one result without a location.
+    locations: [Location; 1],
 }
 #[derive(Serialize)]
 struct Fingerprints<'a> {
@@ -98,7 +98,7 @@ impl Serialize for Results<'_> {
                     text: format!("Not scored: {}", e.message).into(),
                 },
                 partial_fingerprints: None,
-                locations: Some([Location {
+                locations: [Location {
                     physical_location: PhysicalLocation {
                         artifact_location: ArtifactLocation {
                             uri: uri(&e.path),
@@ -110,18 +110,38 @@ impl Serialize for Results<'_> {
                             end_line: e.line,
                         },
                     },
-                }]),
+                }],
             })?;
         }
         if report.completeness_failed {
             sequence.serialize_element(&Finding {
                 rule_id: "TSCRAP002", level: "error",
                 message: Message { text: format!("Incomplete selection: {} files and {} functions missing coverage; {} functions selected", report.files_missing_coverage, report.functions_missing_coverage, report.functions.len()).into() },
-                partial_fingerprints: None, locations: None,
+                partial_fingerprints: None,
+                locations: [Location {
+                    physical_location: PhysicalLocation {
+                        artifact_location: ArtifactLocation {
+                            uri: uri(completeness_path(report)),
+                            uri_base_id: "%SRCROOT%",
+                        },
+                        region: Region { start_line: 1, start_column: 1, end_line: 1 },
+                    },
+                }],
             })?;
         }
         sequence.end()
     }
+}
+/// The file that stands for the whole selection: the first one missing coverage,
+/// else the first unparsable one, else the first selected function's. An empty
+/// selection has no file, so it names the config file that would select some.
+fn completeness_path(report: &Report) -> &str {
+    report
+        .first_missing_coverage
+        .as_deref()
+        .or_else(|| report.syntax_errors.first().map(|e| e.path.as_ref()))
+        .or_else(|| report.functions.first().map(|f| f.path.as_ref()))
+        .unwrap_or("ts-crap.json")
 }
 /// Relative percent-encoded URI for a report path.
 fn uri(path: &str) -> String {
@@ -163,7 +183,7 @@ fn finding<'a>(
         partial_fingerprints: Some(Fingerprints {
             function: &f.identity,
         }),
-        locations: Some([Location {
+        locations: [Location {
             physical_location: PhysicalLocation {
                 artifact_location: ArtifactLocation {
                     uri,
@@ -175,7 +195,7 @@ fn finding<'a>(
                     end_line: f.end_line,
                 },
             },
-        }]),
+        }],
     }
 }
 pub(super) fn write(report: &Report, mut writer: impl Write) -> anyhow::Result<()> {

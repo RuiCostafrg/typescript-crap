@@ -11,10 +11,10 @@ non-Node pipelines.
 
 Use a published CLI and matching `ts-crap-coverage-helpers.zip` from the same
 release. The [copyable workflow](../examples/ci/github-actions.yml) targets the
-published [v1.0.0 release](https://github.com/RuiCostafrg/typescript-crap/releases/tag/v1.0.0),
-which includes the standalone helper bundle and persisted gate policy.
-The v0.4.0 release predates both features. When upgrading the example, select a
-reviewed release and keep its CLI/helper versions identical.
+published [v4.2.0 release](https://github.com/RuiCostafrg/typescript-crap/releases/tag/v4.2.0).
+It needs 2.4.0 or later, where the helpers read `excluded_directories` from the
+policy given with `--config`. When changing the version, select a reviewed
+release and keep its CLI/helper versions identical.
 
 The example uses Node 24, Vitest's installed Istanbul provider, and an Ubuntu
 26.04 runner for the prebuilt GNU binary. Install/configure Vitest and
@@ -85,9 +85,13 @@ working-tree source edit is an input error. A default synthetic merge checkout c
 select a different history, so the workflow explicitly selects the PR head.
 
 The workflow reads baseline and policy from the base commit into its temporary
-run directory. Gate decisions therefore use the approved policy while analyzing
-committed PR source. Policy/baseline changes need review and landing on the base
-before they affect later PRs; threshold mismatches fail with exit 2.
+run directory. It passes that policy with `--config` to both the coverage helper
+and the scanner. The helper would otherwise read `excluded_directories` from the
+PR's own `ts-crap.json`, so a PR that changes the list could fail collection or
+leave files without coverage. Gate decisions therefore use the approved policy
+while analyzing committed PR source. Policy/baseline changes need review and
+landing on the base before they affect later PRs; threshold mismatches fail with
+exit 2.
 
 Every collection gets a new directory. Both the raw report and native output must
 be absent before the importer starts; never recycle a previous coverage report.
@@ -296,9 +300,10 @@ tampered, misbound and unattested assets with a fake `gh`.
 
 `verify-ci-guide.py` creates a separate clean Git checkout, extracts installed
 helper bytes, and exercises reviewed baseline creation, empty PRs, comment-only
-changes, a regression, deterministic fresh repeats, JSON/SARIF artifacts on exit 1,
-and stale-input rejection while preserving prior artifacts. It verifies the
-baseline stays unchanged. CI runs it with direct Node, actual Vitest JSON
+changes, a PR that changes `excluded_directories` (the reviewed policy still
+applies), a regression, deterministic fresh repeats, JSON/SARIF artifacts on
+exit 1, and stale-input rejection while preserving prior artifacts. It verifies
+the baseline stays unchanged. CI runs it with direct Node, actual Vitest JSON
 collection, and Jest through the one-step `coverage-run.mjs` command that
 [the Jest workflow](../examples/ci/github-actions-jest.yml) uses. These runs replay
 equivalent collection, baseline and gate commands in a synthetic checkout with

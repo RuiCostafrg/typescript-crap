@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
-      # coverage-run.mjs ships in the helper bundle from 2.3.0 on.
+      # Use 2.4.0 or later: its helper bundle reads excluded_directories from --config.
       TS_CRAP_VERSION: '4.2.0'
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
@@ -55,7 +55,8 @@ jobs:
           git show "$BASE_SHA:crap-baseline.json" > "$run_dir/reviewed-baseline.json"
           # Adds --coverage, the JSON reporter and a fresh private reports directory.
           node "$TS_CRAP_HELPERS/coverage-run.mjs" --framework jest --provider babel \
-            --format json --root . --output "$run_dir/native.json" -- --runInBand
+            --format json --root . --config "$run_dir/reviewed-policy.json" \
+            --output "$run_dir/native.json" -- --runInBand
           set +e
           ts-crap --root . --config "$run_dir/reviewed-policy.json" \
             --coverage "$run_dir/native.json" --baseline "$run_dir/reviewed-baseline.json" \

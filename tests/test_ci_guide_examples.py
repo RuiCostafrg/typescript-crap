@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / 'examples' / 'ci'
 # The exact one-step command the Jest workflow runs and verify-ci-guide.py executes.
 JEST_COMMAND = ['node', '$TS_CRAP_HELPERS/coverage-run.mjs', '--framework', 'jest', '--provider', 'babel',
-                '--format', 'json', '--root', '.', '--output', '$run_dir/native.json', '--', '--runInBand']
+                '--format', 'json', '--root', '.', '--config', '$run_dir/reviewed-policy.json',
+                '--output', '$run_dir/native.json', '--', '--runInBand']
 
 
 def collection_block(text):
@@ -35,7 +36,7 @@ class CiGuideExampleTests(unittest.TestCase):
         self.assertEqual(tokens, JEST_COMMAND)
         verifier = (ROOT / 'scripts' / 'verify-ci-guide.py').read_text()
         expected = ("'--framework','jest','--provider','babel',\n"
-                    "                             '--format','json','--root',project,'--output',native,'--','--runInBand'")
+                    "                             '--format','json','--root',project,*reviewed,'--output',native,'--','--runInBand'")
         self.assertIn(expected, verifier, 'verify-ci-guide.py must execute the same arguments in the same order')
 
     def test_examples_differ_only_in_header_version_and_collection(self):
@@ -46,8 +47,20 @@ class CiGuideExampleTests(unittest.TestCase):
         for text in (vitest, jest):
             self.assertIn('git show "$BASE_SHA:crap-baseline.json"', text)
             self.assertIn('git show "$BASE_SHA:ts-crap.json"', text)
-        self.assertRegex(jest, r"TS_CRAP_VERSION: '(?:2\.(?:[3-9]|\d{2,})|(?:[3-9]|\d{2,})\.\d+)\.\d+'",
-                         'the Jest example needs a release whose helper bundle has coverage-run.mjs')
+            self.assertRegex(text, r"TS_CRAP_VERSION: '(?:2\.(?:[4-9]|\d{2,})|(?:[3-9]|\d{2,})\.\d+)\.\d+'",
+                             'the examples need a release whose helpers read excluded_directories from --config')
+
+    def test_examples_give_the_helper_and_the_scanner_the_reviewed_policy(self):
+        for name in ('github-actions.yml', 'github-actions-jest.yml'):
+            script = (EXAMPLES / name).read_text().replace('\\\n', ' ')
+            commands = [shlex.split(line) for line in script.splitlines()
+                        if re.match(r'\s+(?:node "\$TS_CRAP_HELPERS/|ts-crap --root)', line)]
+            self.assertEqual(len(commands), 3, f'{name}: one collection and two scans')
+            for command in commands:
+                # Options after `--` belong to the test framework, not to the helper.
+                options = command[:command.index('--')] if '--' in command else command
+                self.assertIn('--config', options, f'{name}: {command[:2]}')
+                self.assertEqual(options[options.index('--config') + 1], '$run_dir/reviewed-policy.json')
 
     def test_the_comparison_notices_a_changed_baseline_step(self):
         vitest = (EXAMPLES / 'github-actions.yml').read_text()

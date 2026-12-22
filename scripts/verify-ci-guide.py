@@ -65,9 +65,12 @@ def verify(archive, scanner, vitest=None, output=None, jest=None):
                 "transform:{'^.+\\\\.ts$':['babel-jest',{babelrc:false,configFile:false,"
                 "presets:['@babel/preset-typescript'],plugins:['@babel/plugin-transform-modules-commonjs']}]},"
                 "collectCoverageFrom:['src/**/*.ts']};\n")
-        (project/'ts-crap.json').write_text(json.dumps({'version':1,'include':['src/**'],'threshold':2,'require_coverage':True,'fail_on_empty':False}))
+        policy={'version':1,'include':['src/**'],'threshold':2,'require_coverage':True,'fail_on_empty':False}
+        (project/'ts-crap.json').write_text(json.dumps(policy))
         run(['git','add','.'],project);run(['git','commit','--quiet','-m','Base source and policy'],project)
         counter=0
+        # Empty until a base exists; then the base policy, for the helper and the scanner alike.
+        reviewed=[]
         def collect():
             nonlocal counter
             counter+=1; directory=root/f'run-{counter}';directory.mkdir()
@@ -75,15 +78,15 @@ def verify(archive, scanner, vitest=None, output=None, jest=None):
             if jest:
                 # The guide's one-step command: framework flags and fresh paths come from the helper.
                 printed=run(['node',helpers/'coverage-run.mjs','--framework','jest','--provider','babel',
-                             '--format','json','--root',project,'--output',native,'--','--runInBand'],root)
+                             '--format','json','--root',project,*reviewed,'--output',native,'--','--runInBand'],root)
                 if '--require-coverage' not in printed: raise ValueError('coverage-run did not print the scan command')
             elif vitest:
                 run(['node',helpers/'import-coverage.mjs','--root',project,'--format','istanbul',
-                     '--input',directory/'raw/coverage-final.json','--output',native,'--','node',vitest,
+                     *reviewed,'--input',directory/'raw/coverage-final.json','--output',native,'--','node',vitest,
                      'run','--config','vitest.config.mjs','--coverage','--coverage.provider=istanbul',
                      '--coverage.reporter=json',f'--coverage.reportsDirectory={directory / "raw"}'],root)
             else:
-                run(['node',helpers/'coverage.mjs','--root',project,'--output',native,'--','node','test.mjs'],root)
+                run(['node',helpers/'coverage.mjs','--root',project,*reviewed,'--output',native,'--','node','test.mjs'],root)
             return directory,native
         directory,native=collect()
         baseline=project/'crap-baseline.json'
@@ -92,8 +95,11 @@ def verify(archive, scanner, vitest=None, output=None, jest=None):
         captured=baseline.read_bytes()
         run(['git','add','crap-baseline.json'],project);run(['git','commit','--quiet','-m','Reviewed initial baseline'],project)
         base=run(['git','rev-parse','HEAD'],project).strip()
+        policy_file=root/'reviewed-policy.json'
+        policy_file.write_text(run(['git','show',f'{base}:ts-crap.json'],project))
+        reviewed=['--config',policy_file]
         def gate(directory,native,expected):
-            common=[scanner,'--root',project,'--coverage',native,'--baseline',baseline,'--diff',base]
+            common=[scanner,'--root',project,*reviewed,'--coverage',native,'--baseline',baseline,'--diff',base]
             for format in ['json','sarif']:
                 run([*common,'--format',format,'--output',directory/f'crap.{format}'],root,expected)
             report=json.loads((directory/'crap.json').read_text())
@@ -106,6 +112,12 @@ def verify(archive, scanner, vitest=None, output=None, jest=None):
         run(['git','add',source.relative_to(project).as_posix()],project);run(['git','commit','--quiet','-m','Comment-only PR'],project)
         directory,previous=collect();report,_=gate(directory,previous,0)
         assert len(report['functions'])==1
+        # A PR that excludes its own sources changes neither what is collected nor what is
+        # gated. The later PRs keep this policy, so they check the same thing.
+        (project/'ts-crap.json').write_text(json.dumps({**policy,'excluded_directories':['node_modules','.git','src']}))
+        run(['git','add','ts-crap.json'],project);run(['git','commit','--quiet','-m','Policy PR'],project)
+        directory,native=collect();report,_=gate(directory,native,0)
+        assert len(report['functions'])==1
         source.write_bytes(original.replace('  if (q > 0)', '  if (q > 10) return q * 3;\n  if (q > 0)').encode())
         run(['git','add',source.relative_to(project).as_posix()],project);run(['git','commit','--quiet','-m','Regression PR'],project)
         directory,native=collect();report,sarif=gate(directory,native,1)
@@ -115,7 +127,7 @@ def verify(archive, scanner, vitest=None, output=None, jest=None):
         repeated,again=collect();gate(repeated,again,1)
         assert native.read_bytes()==again.read_bytes()
         destination=directory/'crap.json';before=destination.read_bytes()
-        run([scanner,'--root',project,'--diff',base,'--coverage',previous,'--output',destination],root,2)
+        run([scanner,'--root',project,*reviewed,'--diff',base,'--coverage',previous,'--output',destination],root,2)
         assert destination.read_bytes()==before
         assert baseline.read_bytes()==captured
         if output:
@@ -123,7 +135,7 @@ def verify(archive, scanner, vitest=None, output=None, jest=None):
             for name in ['crap.json','crap.sarif']:
                 shutil.copyfile(directory/name,output/name)
     mode='Jest one-step' if jest else 'Vitest' if vitest else 'direct Node'
-    print(f'PASS installed CI guide ({mode}): reviewed baseline, empty/comment/regression PRs, fresh repeats, JSON/SARIF on failure, stale evidence rejection')
+    print(f'PASS installed CI guide ({mode}): reviewed baseline, empty/comment/policy/regression PRs, fresh repeats, JSON/SARIF on failure, stale evidence rejection')
 
 
 if __name__=='__main__':

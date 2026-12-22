@@ -607,6 +607,57 @@ fn streaming_formats_match_wrappers_and_propagate_writer_errors() {
     assert!(snapshot.render_to(FailAfter(1)).is_err());
 }
 
+/// GitHub code scanning rejects a whole SARIF upload over one result without a location.
+#[test]
+fn sarif_completeness_result_points_at_the_first_file_missing_coverage() {
+    use sha2::{Digest, Sha256};
+    let covered = "export function f(){\n return 1;\n}\n";
+    let dir = project(covered);
+    fs::write(dir.path().join("b.ts"), covered).unwrap();
+    // A file without functions still needs coverage, and has no function to point at.
+    fs::write(dir.path().join("b #.ts"), "export const x = 1;\n").unwrap();
+    let coverage = dir.path().join("coverage.json");
+    fs::write(
+        &coverage,
+        serde_json::json!({"version":1,"files":{"a.ts":{
+            "sha256":hex::encode(Sha256::digest(covered.as_bytes())),"lines":{"2":1}
+        }}})
+        .to_string(),
+    )
+    .unwrap();
+    let completeness = |options: &ScanOptions| {
+        let report = scan(options).unwrap();
+        assert!(report.completeness_failed);
+        let sarif: serde_json::Value =
+            serde_json::from_str(&render(&report, Format::Sarif).unwrap()).unwrap();
+        let result = sarif["runs"][0]["results"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()
+            .clone();
+        assert_eq!(result["ruleId"], "TSCRAP002");
+        result["locations"][0]["physicalLocation"].clone()
+    };
+    let region = serde_json::json!({"startLine":1,"startColumn":1,"endLine":1});
+    let mut options = opts(&dir);
+    options.threshold = Some(1000.0);
+    options.coverage = Some(coverage);
+    options.require_coverage = Some(true);
+    assert_eq!(
+        completeness(&options),
+        serde_json::json!({"artifactLocation":{"uri":"b%20%23.ts","uriBaseId":"%SRCROOT%"},"region":region})
+    );
+    // An empty selection has no file, so it names the config that selects files.
+    options.include = vec!["nothing/**".into()];
+    options.require_coverage = None;
+    options.fail_on_empty = Some(true);
+    assert_eq!(
+        completeness(&options),
+        serde_json::json!({"artifactLocation":{"uri":"ts-crap.json","uriBaseId":"%SRCROOT%"},"region":region})
+    );
+}
+
 #[test]
 fn sarif_stream_preserves_order_fingerprints_locations_and_completeness() {
     let dir = project(BAD);
@@ -647,7 +698,7 @@ fn sarif_stream_preserves_order_fingerprints_locations_and_completeness() {
     );
     assert_eq!(
         results[2],
-        serde_json::json!({"ruleId":"TSCRAP002","level":"error","message":{"text":format!("Incomplete selection: {} files and {} functions missing coverage; 2 functions selected", report.files_missing_coverage, report.functions_missing_coverage)}})
+        serde_json::json!({"ruleId":"TSCRAP002","level":"error","message":{"text":format!("Incomplete selection: {} files and {} functions missing coverage; 2 functions selected", report.files_missing_coverage, report.functions_missing_coverage)},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"z%20%23/%C3%A9.ts","uriBaseId":"%SRCROOT%"},"region":{"startLine":1,"startColumn":1,"endLine":1}}}]})
     );
 }
 

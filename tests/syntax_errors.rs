@@ -154,27 +154,30 @@ fn every_format_lists_unparsable_files() {
     assert!(html.contains("<h2 class=\"fail\">Syntax errors: 1 files not scored</h2><ul><li><code>invalid TypeScript syntax in dir é/b.ts:1:10"), "{html}");
     let sarif: Value = serde_json::from_str(&format("sarif")).unwrap();
     let results = sarif["runs"][0]["results"].as_array().unwrap();
-    let located: Vec<_> = results
-        .iter()
-        .filter(|r| r["locations"].is_array())
-        .collect();
-    assert_eq!(located.len(), 1, "{results:?}");
-    assert_eq!(located[0]["ruleId"], "TSCRAP002");
-    let location = &located[0]["locations"][0]["physicalLocation"];
+    assert_eq!(results.len(), 2, "{results:?}");
+    assert_eq!(results[0]["ruleId"], "TSCRAP002");
+    let location = &results[0]["locations"][0]["physicalLocation"];
     assert_eq!(location["artifactLocation"]["uri"], "dir%20%C3%A9/b.ts");
     assert_eq!(location["region"]["startLine"], 1);
     assert_eq!(location["region"]["startColumn"], 9);
     assert!(
-        located[0]["message"]["text"]
+        results[0]["message"]["text"]
             .as_str()
             .unwrap()
             .starts_with("Not scored: invalid TypeScript syntax")
     );
+    // The aggregate completeness result needs a file too, or code scanning rejects
+    // the upload. a.ts also lacks coverage, but no coverage policy asks for it.
+    assert_eq!(results[1]["ruleId"], "TSCRAP002");
     assert!(
-        results
-            .iter()
-            .any(|r| r["ruleId"] == "TSCRAP002" && r["locations"].is_null()),
-        "aggregate completeness result"
+        results[1]["message"]["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("Incomplete selection: ")
+    );
+    assert_eq!(
+        results[1]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+        "dir%20%C3%A9/b.ts"
     );
 }
 

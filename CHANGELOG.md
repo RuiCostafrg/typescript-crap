@@ -1,9 +1,13 @@
 # Changelog
 
-## 4.2.1 — 2026-12-22
+## 4.2.1 — 2026-12-23
 
 ### Fixed
 
+- The SARIF result for a failed completeness gate (`TSCRAP002`) has a location.
+  Without one, GitHub code scanning can reject the whole upload. It points at the
+  first file missing coverage or not parsed, or at `ts-crap.json` when nothing was
+  selected.
 - The one-step coverage command accepts a `package.json` that starts with a UTF-8
   byte order mark, as npm and Node do. If a dependency's `package.json` cannot be
   parsed, the error names the file.
@@ -17,6 +21,9 @@
   `excluded_directories` could fail the gate. If you copied one, add
   `--config "$run_dir/reviewed-policy.json"` to the helper command and use
   ts-crap 2.4.0 or later.
+- The coverage helper guide uses commands that work on Windows. The importer cannot
+  start `npx` there, so the examples run Jest and Vitest with `node`, and
+  `Expand-Archive` no longer puts the helpers one folder too deep.
 
 ### Changed
 

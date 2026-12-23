@@ -1,5 +1,34 @@
 # Changelog
 
+## 4.2.1 — 2026-12-23
+
+### Fixed
+
+- The SARIF result for a failed completeness gate (`TSCRAP002`) has a location.
+  Without one, GitHub code scanning rejects the whole upload. It points at the
+  first file missing coverage or not parsed, or at `ts-crap.json` when nothing was
+  selected.
+- The one-step coverage command accepts a `package.json` that starts with a UTF-8
+  byte order mark, as npm and Node do. If a dependency's `package.json` cannot be
+  parsed, the error names the file.
+- The one-step coverage command keeps its run directory private with Vitest, which
+  used to delete it and create it again with default permissions. The framework
+  now writes to `reports/` inside that directory.
+- On Windows, the scan command printed after collection quotes values that contain
+  a comma or start with `@`, so PowerShell passes them on unchanged.
+- The example GitHub Actions workflows give the coverage helper the reviewed policy
+  from the base branch, like the scanner. Before, a PR that changed
+  `excluded_directories` could fail the gate. If you copied one, add
+  `--config "$run_dir/reviewed-policy.json"` to the helper command and use
+  ts-crap 2.4.0 or later.
+- The coverage helper guide uses commands that work on Windows. The importer cannot
+  start `npx` there, so the examples run Jest and Vitest with `node`, and
+  `Expand-Archive` no longer puts the helpers one folder too deep.
+
+### Changed
+
+- Dependencies: tree-sitter 0.27.3 (was 0.27.2).
+
 ## 4.2.0 — 2026-12-15
 
 ### Added

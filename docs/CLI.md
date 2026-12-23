@@ -379,7 +379,10 @@ reviewed policy inputs, not authenticated proof of past code quality.
 (score), `TSCRAP002` (completeness), and — with `--mutation-report` —
 `TSCRAP003` (surviving or uncovered mutants) rule IDs, relative
 percent-encoded URIs and function fingerprints. Upload it with your
-repository's SARIF integration; output does not change gate exit codes. Text
+repository's SARIF integration; output does not change gate exit codes. Every result has a
+location, which GitHub code scanning requires. The completeness result covers the
+whole selection, so it points at the first file missing coverage or not parsed, or
+at `ts-crap.json` when nothing was selected. Text
 and error diagnostics escape controls and bidirectional formatting
 characters; JSON retains raw values for machine readers.
 

@@ -150,12 +150,15 @@ the run directory is kept and its path is printed for inspection.
 For transpiled TypeScript/TSX, run your existing reporter through the importer:
 
 ```sh
-node "/tools/ts-crap-coverage-helpers/import-coverage.mjs" --root /project --format istanbul --input /project/coverage/coverage-final.json --output imported-coverage.json -- npx jest --coverage --coverageReporters=json
+node "/tools/ts-crap-coverage-helpers/import-coverage.mjs" --root /project --format istanbul --input /project/coverage/coverage-final.json --output imported-coverage.json -- node node_modules/jest/bin/jest.js --coverage --coverageReporters=json
 ts-crap --root /project --coverage imported-coverage.json --require-coverage
 ```
 
 For LCOV, use `--format lcov --input /project/coverage/lcov.info`, with a command
-that emits LCOV (for example `npx vitest run --coverage --coverage.reporter=lcov`).
+that emits LCOV (for example `node node_modules/vitest/vitest.mjs run --coverage --coverage.reporter=lcov`).
+The importer starts the command after `--` directly, without a shell. On Windows it
+therefore cannot start `npx`, `npm` or other `.cmd` shims, so run the framework's
+JavaScript entry point with `node`, as shown here.
 Install/configure the test framework and coverage reporter in your project first.
 
 ### Multiple reports and fresh directories

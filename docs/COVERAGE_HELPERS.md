@@ -47,7 +47,8 @@ against the checksum before extracting. On macOS use
 `shasum -a 256 -c ts-crap-coverage-helpers.zip.sha256`; on Linux use
 `sha256sum -c ts-crap-coverage-helpers.zip.sha256`. In PowerShell compare
 `Get-FileHash ts-crap-coverage-helpers.zip -Algorithm SHA256` with the downloaded
-checksum, then use `Expand-Archive ts-crap-coverage-helpers.zip`.
+checksum, then use `Expand-Archive ts-crap-coverage-helpers.zip -DestinationPath .`.
+Without `-DestinationPath`, PowerShell nests the helpers one directory deeper.
 
 Keep the extracted `ts-crap-coverage-helpers` directory intact. Both entry points
 use sibling modules, including the loader hook. Move the directory anywhere you
@@ -150,12 +151,15 @@ the run directory is kept and its path is printed for inspection.
 For transpiled TypeScript/TSX, run your existing reporter through the importer:
 
 ```sh
-node "/tools/ts-crap-coverage-helpers/import-coverage.mjs" --root /project --format istanbul --input /project/coverage/coverage-final.json --output imported-coverage.json -- npx jest --coverage --coverageReporters=json
+node "/tools/ts-crap-coverage-helpers/import-coverage.mjs" --root /project --format istanbul --input /project/coverage/coverage-final.json --output imported-coverage.json -- node node_modules/jest/bin/jest.js --coverage --coverageReporters=json
 ts-crap --root /project --coverage imported-coverage.json --require-coverage
 ```
 
 For LCOV, use `--format lcov --input /project/coverage/lcov.info`, with a command
-that emits LCOV (for example `npx vitest run --coverage --coverage.reporter=lcov`).
+that emits LCOV (for example `node node_modules/vitest/vitest.mjs run --coverage --coverage.reporter=lcov`).
+The importer starts the command after `--` directly, without a shell. On Windows it
+therefore cannot start `npx`, `npm` or other `.cmd` shims, so run the framework's
+JavaScript entry point with `node`, as shown here.
 Install/configure the test framework and coverage reporter in your project first.
 
 ### Multiple reports and fresh directories

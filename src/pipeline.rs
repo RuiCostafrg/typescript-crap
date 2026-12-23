@@ -92,6 +92,10 @@ pub(crate) struct FileOutcome {
 /// Report fields accumulated in file order.
 #[derive(Default)]
 pub(crate) struct Totals {
+    /// Files merged so far.
+    files: usize,
+    /// Index of the first file that lacks any coverage evidence.
+    pub first_missing_coverage: Option<usize>,
     pub functions: Vec<FunctionScore>,
     pub files_missing_coverage: usize,
     pub functions_missing_coverage: usize,
@@ -107,6 +111,10 @@ pub(crate) struct Totals {
 
 impl Totals {
     fn add(&mut self, mut outcome: FileOutcome) {
+        if outcome.missing_file || outcome.functions_missing > 0 {
+            self.first_missing_coverage.get_or_insert(self.files);
+        }
+        self.files += 1;
         self.files_missing_coverage += usize::from(outcome.missing_file);
         self.functions_missing_coverage += outcome.functions_missing;
         self.functions.append(&mut outcome.functions);

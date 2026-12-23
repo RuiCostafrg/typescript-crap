@@ -130,6 +130,43 @@ class InstallationCommandTests(unittest.TestCase):
             installation.run(command, timeout=10)
 
 
+class HomebrewSideEffectTests(unittest.TestCase):
+    def test_uninstalling_the_test_formula_never_autoremoves_other_packages(self):
+        from argparse import Namespace
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            (root / 'tap/Formula').mkdir(parents=True)
+            (root / 'keg/bin').mkdir(parents=True)
+            (root / 'keg/bin/ts-crap').write_bytes(b'binary')
+            digest = hashlib.sha256(b'binary').hexdigest()
+            for release, version in [('current', '2.0.0'), ('previous', '1.0.0')]:
+                (root / 'served' / release).mkdir(parents=True)
+                (root / 'served' / release / 'ts-crap.rb').write_text(
+                    f'https://github.com/RuiCostafrg/typescript-crap/releases/download/v{version}')
+            uninstalls = []
+            installed = False
+
+            def command(args, **kwargs):
+                nonlocal installed
+                operation = args[1]
+                if operation in ('install', 'reinstall', 'upgrade'):
+                    installed = True
+                elif operation == 'uninstall':
+                    installed = False
+                    uninstalls.append(kwargs['env'].get('HOMEBREW_NO_AUTOREMOVE'))
+                return {'--repository': str(root / 'tap'), '--prefix': str(root / 'keg'),
+                        'list': 'ts-crap 2.0.0\n' if installed else ''}.get(operation, '')
+
+            with mock.patch.object(installation.shutil, 'which', return_value='/system/brew'), \
+                 mock.patch.object(installation, 'run', side_effect=command), \
+                 mock.patch.object(installation, 'smoke'):
+                installation.verify_homebrew(Namespace(version='2.0.0', previous_version='1.0.0'), root,
+                                             root / 'served', 'http://127.0.0.1:1', digest, digest)
+            # Once between the scenarios and once in the cleanup.
+            self.assertEqual(uninstalls, ['1', '1'])
+
+
 class LiveHomebrewIsolationTests(unittest.TestCase):
     def test_escaped_prefix_cellar_or_cache_is_rejected_before_package_operations(self):
         from contextlib import redirect_stdout

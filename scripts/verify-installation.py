@@ -200,7 +200,9 @@ def verify_homebrew(args, root, served, base, current_hash, previous_hash):
     if not brew:
         raise ValueError('Homebrew must be installed before running formula verification')
     env = {**os.environ, 'HOMEBREW_NO_AUTO_UPDATE': '1', 'HOMEBREW_NO_ANALYTICS': '1',
-           'HOMEBREW_NO_INSTALL_CLEANUP': '1', 'HOMEBREW_NO_ENV_HINTS': '1'}
+           'HOMEBREW_NO_INSTALL_CLEANUP': '1', 'HOMEBREW_NO_ENV_HINTS': '1',
+           # brew uninstall otherwise also removes the user's unrelated unused dependencies.
+           'HOMEBREW_NO_AUTOREMOVE': '1'}
     existing = run([brew, 'list', '--formula', '--versions'], env=env)
     if any(line.split()[0] == 'ts-crap' for line in existing.splitlines() if line.strip()):
         raise ValueError('Refusing to replace an existing Homebrew ts-crap installation')

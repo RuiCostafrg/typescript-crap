@@ -5,7 +5,7 @@
 ### Fixed
 
 - The SARIF result for a failed completeness gate (`TSCRAP002`) has a location.
-  Without one, GitHub code scanning can reject the whole upload. It points at the
+  Without one, GitHub code scanning rejects the whole upload. It points at the
   first file missing coverage or not parsed, or at `ts-crap.json` when nothing was
   selected.
 - The one-step coverage command accepts a `package.json` that starts with a UTF-8

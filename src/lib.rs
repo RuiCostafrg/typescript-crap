@@ -169,6 +169,9 @@ pub struct FunctionScore {
 pub struct Report {
     #[serde(skip)]
     source_paths: Vec<PathBuf>,
+    /// Report path of the first file whose missing coverage fails the completeness gate.
+    #[serde(skip)]
+    first_missing_coverage: Option<String>,
     pub version: u32,
     pub threshold: f64,
     pub files_scanned: usize,
@@ -313,13 +316,19 @@ pub fn scan_with(args: &ScanOptions, extensions: &ScanExtensions) -> Result<Repo
         mut functions,
         files_missing_coverage,
         functions_missing_coverage,
+        first_missing_coverage,
         syntax_errors,
         mut mutated,
         mutants_in_selection,
         files_with_mutants,
         matched_equivalents,
         files_listed,
+        ..
     } = totals;
+    let first_missing_coverage = first_missing_coverage
+        .filter(|_| require_coverage)
+        .map(|index| validation::source_path(files[index].strip_prefix(&root)?))
+        .transpose()?;
     if mutation.is_some() {
         // Sort both lists with one permutation so they stay parallel.
         let mut pairs: Vec<_> = functions.into_iter().zip(mutated).collect();
@@ -357,6 +366,7 @@ pub fn scan_with(args: &ScanOptions, extensions: &ScanExtensions) -> Result<Repo
     let report = Report {
         version: 1,
         source_paths: files,
+        first_missing_coverage,
         threshold,
         files_scanned,
         files_missing_coverage,

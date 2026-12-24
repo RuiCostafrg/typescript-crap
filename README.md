@@ -26,7 +26,7 @@ that your tests missed those functions.
 <details>
 <summary>One-off runs, Yarn, Homebrew and standalone binaries</summary>
 
-For a one-off run, use `npx typescript-crap@4.2.0`. Keep optional npm
+For a one-off run, use `npx typescript-crap@4.2.1`. Keep optional npm
 dependencies enabled so your package manager installs the platform binary.
 On Yarn Plug'n'Play, run `yarn ts-crap`.
 
@@ -121,9 +121,9 @@ After checking out the PR, add this step to install ts-crap and run a
 full-project scan. It pins both the action commit and the scanner version.
 
 ```yaml
-- uses: RuiCostafrg/typescript-crap@366e9fb12814307d238be1c8fbcbb2afe37c1a97 # v4.2.0
+- uses: RuiCostafrg/typescript-crap@1ed5e826f42e42c967aded4e811ec53b0293bf31 # v4.2.1
   with:
-    version: 4.2.0
+    version: 4.2.1
     scan: true
 ```
 

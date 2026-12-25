@@ -11,7 +11,7 @@ non-Node pipelines.
 
 Use a published CLI and matching `ts-crap-coverage-helpers.zip` from the same
 release. The [copyable workflow](../examples/ci/github-actions.yml) targets the
-published [v4.2.0 release](https://github.com/RuiCostafrg/typescript-crap/releases/tag/v4.2.0).
+published [v4.2.1 release](https://github.com/RuiCostafrg/typescript-crap/releases/tag/v4.2.1).
 It needs 2.4.0 or later, where the helpers read `excluded_directories` from the
 policy given with `--config`. When changing the version, select a reviewed
 release and keep its CLI/helper versions identical.
@@ -190,7 +190,7 @@ steps:
       persist-credentials: false
   - uses: RuiCostafrg/typescript-crap@<full commit SHA> # vX.Y.Z
     with:
-      version: 4.2.0
+      version: 4.2.1
       helpers: true
   # ts-crap and $TS_CRAP_HELPERS are now available to later steps.
 ```
@@ -229,7 +229,7 @@ jobs:
           persist-credentials: false
       - uses: RuiCostafrg/typescript-crap@<full commit SHA> # vX.Y.Z
         with:
-          version: 4.2.0
+          version: 4.2.1
           scan: true
           sarif: true
           upload-sarif: true
@@ -287,7 +287,7 @@ Release tags are annotated, and the `^{}` suffix returns the commit rather
 than the tag object.
 
 For the owner's commits and PRs, [Action CI](https://github.com/RuiCostafrg/typescript-crap/blob/main/.github/workflows/github-action.yml)
-runs the action against the published v4.2.0 release on Ubuntu 26.04 and 24.04
+runs the action against the published v4.2.1 release on Ubuntu 26.04 and 24.04
 (x86-64 and ARM64), macOS Apple Silicon and Intel, and Windows x86-64. It
 checks the Linux binary is static, scans with SARIF, uploads to code scanning
 (on pushes to `main` and manual runs only, so PR runs keep read-only tokens),

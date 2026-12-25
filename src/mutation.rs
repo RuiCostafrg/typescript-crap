@@ -461,7 +461,7 @@ impl Counts {
     /// outcomes. Stable Oximut counts timeouts in its run-level score.
     pub fn kill_ratio(&self) -> Option<f64> {
         let scored = self.scored();
-        (scored > 0).then(|| self.killed as f64 / scored as f64)
+        (scored > 0).then_some(self.killed as f64 / scored as f64)
     }
 }
 

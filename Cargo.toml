@@ -62,7 +62,7 @@ tree-sitter-typescript = "0.23"
 mimalloc = { version = "0.1", default-features = false, features = ["override"] }
 
 [dev-dependencies]
-quick-xml = "0.42"
+quick-xml = "0.43"
 
 [[bench]]
 name = "scan"

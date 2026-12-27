@@ -147,9 +147,9 @@ always be recollected against unchanged source with matching-version helpers.
 The coverage helpers support these Vitest and Jest majors with TypeScript and
 TSX sources. Each runs from its own lockfile in
 [`tests/fixtures/framework-versions`](../tests/fixtures/framework-versions),
-with Node 24 on Linux, macOS and Windows, in the owner-gated
-`framework-versions` CI job. Each run imports JSON and LCOV coverage, gates it,
-and checks stale-source and failed-test rejection.
+with Node 24 and 26, in the owner-gated `framework-versions` CI job: on Linux and
+Windows for every pull request, and on macOS every week. Each run imports JSON and
+LCOV coverage, gates it, and checks stale-source and failed-test rejection.
 
 | Framework | Tested version | Providers | Transformer |
 | --- | --- | --- | --- |

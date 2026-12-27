@@ -61,7 +61,8 @@ For actual Jest/Vitest reporter integration, build the scanner and run
 `node scripts/test-framework-coverage.mjs target/debug/ts-crap` (add `.exe` on
 Windows). This separate suite installs pinned npm dependencies in a temporary
 workspace and requires network access. See [the framework coverage matrix](docs/FRAMEWORK_COVERAGE.md)
-for versions, assertions, and source-map limits. CI runs it on Linux, macOS, and Windows.
+for versions, assertions, and source-map limits. CI runs it on Linux, macOS, and Windows;
+most macOS combinations run weekly.
 
 Schemas and the clean installed-tool CI guide have executable checks:
 
@@ -109,6 +110,10 @@ cancelled. They require no publishing credentials or external coverage-service t
   CLI/path/output, Git selection, report and real Node coverage behavior tests,
   including spaces, Unicode and native path separators. These jobs retain the
   owner-only actor gate and receive no publishing credentials.
+- **`.github/workflows/macos-weekly.yml`**: Mondays and manual runs; the macOS jobs
+  that PRs skip because hosted macOS runners are scarce: Node 26, and every
+  supported Vitest/Jest major. Start it on `main` before tagging a release. It does
+  not block PRs or publication.
 - **`.github/workflows/coverage.yml`**: push, PR, and manual runs; actual Rust
   instrumentation through cargo-llvm-cov 0.9.1 and llvm-tools-preview. The complete
   library/binary/integration suite runs, including spawned CLI binaries and Node/V8

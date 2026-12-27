@@ -1,0 +1,100 @@
+name: Weekly macOS compatibility
+# The macOS jobs that pull requests skip because hosted macOS runners are scarce.
+# ci.yml keeps the Node 24 platform-behavior and framework-coverage jobs on macOS.
+# Start this by hand on the release commit before tagging. Scheduled runs pass the
+# owner gate because GitHub attributes them to the last editor of the schedule.
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-weekly-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  platform-behavior:
+    if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
+    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    name: platform-behavior (${{ matrix.os }}${{ matrix.node != 24 && format(', node {0}', matrix.node) || '' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+        node: [26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Paths, Git selection, reports and real Node coverage
+        run: cargo test --locked --test cli --test git_diff --test reports --test coverage_e2e --test adoption --test coverage_import --test project_policy --test example
+      - name: Installed coverage helper bundle (Node ${{ matrix.node }})
+        shell: bash
+        run: |
+          python3 scripts/bundle-coverage.py target/helper-bundle
+          python3 scripts/verify-coverage-bundle.py --archive target/helper-bundle/ts-crap-coverage-helpers.zip --scanner target/debug/ts-crap
+  framework-coverage:
+    if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
+    timeout-minutes: 30
+    runs-on: ${{ matrix.os }}
+    name: framework-coverage (${{ matrix.os }}${{ matrix.node != 24 && format(', node {0}', matrix.node) || '' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+        node: [26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: tests/fixtures/frameworks/package-lock.json
+      - run: cargo build --locked
+      - name: Real Jest and Vitest coverage imports and gates
+        shell: bash
+        run: node scripts/test-framework-coverage.mjs target/debug/ts-crap
+  framework-versions:
+    # Supported Vitest/Jest majors, each from its own lockfile (docs/COMPATIBILITY.md).
+    if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
+    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    name: framework-versions (${{ matrix.versions }}, ${{ matrix.os }}${{ matrix.node != 24 && format(', node {0}', matrix.node) || '' }})
+    strategy:
+      fail-fast: false
+      # Jobs that wait too long for a hosted macOS runner are cancelled.
+      max-parallel: 3
+      matrix:
+        os: [macos-latest]
+        node: [24, 26]
+        versions: [vitest-3, vitest-4, vitest-5, jest-29, jest-30]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: tests/fixtures/framework-versions/${{ matrix.versions }}/package-lock.json
+      - run: cargo build --locked
+      - name: Real coverage imports and gates for ${{ matrix.versions }}
+        shell: bash
+        env:
+          FRAMEWORK_VERSIONS: ${{ matrix.versions }}
+        run: node scripts/test-framework-coverage.mjs target/debug/ts-crap --versions "$FRAMEWORK_VERSIONS"

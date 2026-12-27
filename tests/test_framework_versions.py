@@ -43,11 +43,13 @@ class FrameworkVersionTests(unittest.TestCase):
                 self.assertEqual(packages[f'node_modules/{name}']['version'], version, f'{path.name}: {name}')
 
     def test_ci_matrix_and_compatibility_table_list_every_fixture(self):
-        workflow = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text()
-        match = re.search(r'^\s+versions: \[([^\]]+)\]$', workflow, re.MULTILINE)
-        self.assertIsNotNone(match, 'framework-versions matrix not found')
-        self.assertEqual(sorted(name.strip() for name in match.group(1).split(',')),
-                         [path.name for path in fixtures()])
+        # macOS runs weekly, in its own workflow.
+        for name in ('ci.yml', 'macos-weekly.yml'):
+            workflow = (ROOT / '.github' / 'workflows' / name).read_text()
+            match = re.search(r'^\s+versions: \[([^\]]+)\]$', workflow, re.MULTILINE)
+            self.assertIsNotNone(match, f'{name}: framework-versions matrix not found')
+            self.assertEqual(sorted(version.strip() for version in match.group(1).split(',')),
+                             [path.name for path in fixtures()], name)
         table = (ROOT / 'docs' / 'COMPATIBILITY.md').read_text()
         for path in fixtures():
             framework, major = path.name.split('-')

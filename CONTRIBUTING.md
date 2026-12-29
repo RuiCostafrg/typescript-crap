@@ -62,7 +62,7 @@ For actual Jest/Vitest reporter integration, build the scanner and run
 Windows). This separate suite installs pinned npm dependencies in a temporary
 workspace and requires network access. See [the framework coverage matrix](docs/FRAMEWORK_COVERAGE.md)
 for versions, assertions, and source-map limits. CI runs it on Linux, macOS, and Windows;
-most macOS combinations run weekly.
+macOS runs on `main` and weekly, not on PRs.
 
 Schemas and the clean installed-tool CI guide have executable checks:
 
@@ -106,7 +106,7 @@ cancelled. They require no publishing credentials or external coverage-service t
   zero warnings and oxfmt in check mode. The required
   Rust 1.90 job also checks paired runtime/RSS performance regressions against the
   PR base (previous main commit on pushes); its artifacts retain all raw samples. Separate
-  jobs run RustSec auditing and actionlint. macOS and Windows jobs run
+  jobs run RustSec auditing and actionlint. Windows jobs, and on `main` a macOS job, run
   CLI/path/output, Git selection, report and real Node coverage behavior tests,
   including spaces, Unicode and native path separators. These jobs retain the
   owner-only actor gate and receive no publishing credentials.
@@ -114,7 +114,11 @@ cancelled. They require no publishing credentials or external coverage-service t
   that PRs skip because hosted macOS runners are scarce: Node 26, and every
   supported Vitest/Jest major. Start it on `main` before tagging a release. It does
   not block PRs or publication.
-- **`.github/workflows/coverage.yml`**: push, PR, and manual runs; actual Rust
+- **`installation.yml`, `github-action.yml` and `npm-package.yml`**: every push to
+  `main`, and PRs that change the files listed in each workflow. The first two install
+  published releases, so other changes cannot alter their result. Publication requires
+  `installation.yml` and `npm-package.yml` to pass on `main`.
+- **`.github/workflows/coverage.yml`**: main pushes, PR, and manual runs; actual Rust
   instrumentation through cargo-llvm-cov 0.9.1 and llvm-tools-preview. The complete
   library/binary/integration suite runs, including spawned CLI binaries and Node/V8
   tests. Production Rust files are reported; tests/benchmarks are excluded.

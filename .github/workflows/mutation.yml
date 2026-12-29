@@ -40,7 +40,7 @@ jobs:
         run: |
           set +e
           # Slow hosted runners take over 60 s for the unmutated baseline (usually 20 s).
-          cargo mutants -j 2 --jobserver-tasks 2 --timeout 180 --build-timeout 180 \
+          cargo mutants -j 4 --jobserver-tasks 4 --timeout 180 --build-timeout 180 \
             --shard "$SHARD/4" --sharding round-robin
           status=$?
           # Exit 2 means survivors; the combined score gate decides their impact.

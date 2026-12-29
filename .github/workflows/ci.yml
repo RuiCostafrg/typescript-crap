@@ -170,17 +170,17 @@ jobs:
           node scripts/test-framework-coverage.mjs "$scanner"
   framework-versions:
     # Supported Vitest/Jest majors, each from its own lockfile (docs/COMPATIBILITY.md).
+    # One job tests all of them, because every job waits for a runner and builds the scanner.
     if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
-    timeout-minutes: 20
+    timeout-minutes: 30
     runs-on: ${{ matrix.os }}
-    name: framework-versions (${{ matrix.versions }}, ${{ matrix.os }}${{ matrix.node != 24 && format(', node {0}', matrix.node) || '' }})
+    name: framework-versions (${{ matrix.os }}${{ matrix.node != 24 && format(', node {0}', matrix.node) || '' }})
     strategy:
       fail-fast: false
       matrix:
         # macos-weekly.yml runs these on macOS.
         os: [ubuntu-latest, windows-latest]
         node: [24, 26]
-        versions: [vitest-3, vitest-4, vitest-5, jest-29, jest-30]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,16 +192,25 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-          cache-dependency-path: tests/fixtures/framework-versions/${{ matrix.versions }}/package-lock.json
+          cache-dependency-path: tests/fixtures/framework-versions/*/package-lock.json
       - run: cargo build --locked
-      - name: Real coverage imports and gates for ${{ matrix.versions }}
+      - name: Real coverage imports and gates for every version
         shell: bash
         env:
-          FRAMEWORK_VERSIONS: ${{ matrix.versions }}
+          FRAMEWORK_VERSIONS: vitest-3 vitest-4 vitest-5 jest-29 jest-30
         run: |
           scanner=target/debug/ts-crap
           if [[ "$RUNNER_OS" == Windows ]]; then scanner="$scanner.exe"; fi
-          node scripts/test-framework-coverage.mjs "$scanner" --versions "$FRAMEWORK_VERSIONS"
+          failed=()
+          for version in $FRAMEWORK_VERSIONS; do
+            echo "::group::$version"
+            node scripts/test-framework-coverage.mjs "$scanner" --versions "$version" || failed+=("$version")
+            echo '::endgroup::'
+          done
+          if (( ${#failed[@]} )); then
+            echo "::error::Failed: ${failed[*]}"
+            exit 1
+          fi
   audit:
     if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
     timeout-minutes: 15

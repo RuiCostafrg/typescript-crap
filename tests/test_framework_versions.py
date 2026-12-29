@@ -44,11 +44,13 @@ class FrameworkVersionTests(unittest.TestCase):
 
     def test_ci_matrix_and_compatibility_table_list_every_fixture(self):
         # macOS runs weekly, in its own workflow.
-        for name in ('ci.yml', 'macos-weekly.yml'):
+        # ci.yml tests every version in one job; the weekly workflow has a job for each.
+        for name, pattern in (('ci.yml', r'^\s+FRAMEWORK_VERSIONS: ([a-z0-9 -]+)$'),
+                              ('macos-weekly.yml', r'^\s+versions: \[([^\]]+)\]$')):
             workflow = (ROOT / '.github' / 'workflows' / name).read_text()
-            match = re.search(r'^\s+versions: \[([^\]]+)\]$', workflow, re.MULTILINE)
-            self.assertIsNotNone(match, f'{name}: framework-versions matrix not found')
-            self.assertEqual(sorted(version.strip() for version in match.group(1).split(',')),
+            match = re.search(pattern, workflow, re.MULTILINE)
+            self.assertIsNotNone(match, f'{name}: framework versions not found')
+            self.assertEqual(sorted(match.group(1).replace(',', ' ').split()),
                              [path.name for path in fixtures()], name)
         table = (ROOT / 'docs' / 'COMPATIBILITY.md').read_text()
         for path in fixtures():

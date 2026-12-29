@@ -2,7 +2,14 @@ name: Installation compatibility
 on:
   push:
     branches: [main]
+  # Installs published releases, so only changes to the checks themselves can alter the result.
   pull_request:
+    paths:
+      - .github/workflows/installation.yml
+      - scripts/verify-installation.py
+      - scripts/verify-live-homebrew.py
+      - scripts/prefer-static-linux-installer.py
+      - examples/shop/**
   workflow_dispatch:
 permissions:
   contents: read

@@ -94,6 +94,16 @@ dbg_macro = "deny"
 exit = "deny"
 format_push_string = "warn"
 
+# Used by cargo-mutants (.cargo/mutants.toml): the tests run once per mutant, so
+# optimized dependencies and no debug information save most of the time. The crate
+# itself keeps the checks of the dev profile, such as overflow checks.
+[profile.mutants]
+inherits = "dev"
+debug = "none"
+
+[profile.mutants.package."*"]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

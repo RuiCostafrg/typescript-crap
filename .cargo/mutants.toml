@@ -5,5 +5,7 @@ cap_lints = true
 # Bound memory on mobile/proot; CLI -j 1 also serializes mutation workers.
 additional_cargo_args = ["--locked", "-j", "1"]
 minimum_test_timeout = 20
+# See [profile.mutants] in Cargo.toml.
+profile = "mutants"
 # Run the full Rust suite, including the real Node/V8 and Git CLI tests, by default.
 # Targeted local runs may pass cargo test target selectors after --.

@@ -1,6 +1,6 @@
 name: Weekly macOS compatibility
 # The macOS jobs that pull requests skip because hosted macOS runners are scarce.
-# ci.yml keeps the Node 24 platform-behavior and framework-coverage jobs on macOS.
+# ci.yml runs the Node 24 platform-behavior and framework-coverage jobs on macOS on main.
 # Start this by hand on the release commit before tagging. Scheduled runs pass the
 # owner gate because GitHub attributes them to the last editor of the schedule.
 on:

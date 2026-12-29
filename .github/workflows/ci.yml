@@ -106,18 +106,14 @@ jobs:
   platform-behavior:
     if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
     timeout-minutes: 20
-    runs-on: ${{ matrix.os }}
-    # Node 24 (the minimum supported) keeps its original check names.
-    name: platform-behavior (${{ matrix.os }}${{ matrix.node != 24 && format(', node {0}', matrix.node) || '' }})
+    runs-on: windows-latest
+    # Node 24 (the minimum supported) keeps its original check name.
+    name: platform-behavior (windows-latest${{ matrix.node != 24 && format(', node {0}', matrix.node) || '' }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
         node: [24, 26]
-        exclude:
-          # macos-weekly.yml runs this one; hosted macOS runners are scarce.
-          - {os: macos-latest, node: 26}
-    steps:
+    steps: &platform-behavior-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -136,6 +132,20 @@ jobs:
           scanner=target/debug/ts-crap
           if [[ "$RUNNER_OS" == Windows ]]; then scanner="$scanner.exe"; fi
           python3 scripts/verify-coverage-bundle.py --archive target/helper-bundle/ts-crap-coverage-helpers.zip --scanner "$scanner"
+  platform-behavior-macos:
+    # Not on pull requests: hosted macOS runners are scarce. A skipped job passes the
+    # required check of this name, and a release needs this job to pass on main.
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
+    timeout-minutes: 20
+    runs-on: macos-latest
+    name: platform-behavior (macos-latest)
+    strategy:
+      matrix:
+        # macos-weekly.yml runs Node 26.
+        node: [24]
+    steps: *platform-behavior-steps
   framework-coverage:
     if: github.repository == 'RuiCostafrg/typescript-crap' && github.actor_id == '35194998'
     timeout-minutes: 30
@@ -144,10 +154,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Pull requests skip macOS, whose hosted runners are scarce.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         node: [24, 26]
         exclude:
-          # macos-weekly.yml runs this one; hosted macOS runners are scarce.
+          # macos-weekly.yml runs this one.
           - {os: macos-latest, node: 26}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

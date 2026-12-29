@@ -5,7 +5,19 @@ name: npm package
 on:
   push:
     branches: [main]
+  # Pull requests run it for packaging changes and releases; every push to main runs it.
   pull_request:
+    paths:
+      - .github/workflows/npm-*.yml
+      - Cargo.toml
+      - Cargo.lock
+      - LICENSE
+      - packaging/**
+      - scripts/*npm*
+      - scripts/linux-packages.py
+      - scripts/bundle-coverage.py
+      - scripts/verify-coverage-bundle.py
+      - scripts/*.mjs
   workflow_dispatch:
 permissions:
   contents: read

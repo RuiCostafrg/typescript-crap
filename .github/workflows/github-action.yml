@@ -2,7 +2,13 @@ name: GitHub Action
 on:
   push:
     branches: [main]
+  # Installs a published release through the action at this commit.
   pull_request:
+    paths:
+      - .github/workflows/github-action.yml
+      - action.yml
+      - action/**
+      - examples/shop/**
   workflow_dispatch:
 permissions:
   contents: read

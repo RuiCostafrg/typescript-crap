@@ -58,7 +58,7 @@ For each combination, the suite asserts:
 
 ## Jest transformers and coverage providers
 
-The shared fixture also runs Jest 30 with `ts-jest` 29.4.15 (TypeScript 6.0.3)
+The shared fixture also runs Jest 30 with `ts-jest` 29.4.16 (TypeScript 6.0.3)
 and `@swc/jest` 0.2.39 (`@swc/core` 1.16.32), each with both coverage providers,
 through `coverage-run.mjs`. Each run must show the requested provider and, for
 `v8`, the extra V8 line records. A fixture test also checks a per-config Jest

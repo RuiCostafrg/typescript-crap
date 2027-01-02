@@ -16,8 +16,8 @@
     "vitest": "3.2.7"
   },
   "overrides": {
-    "glob": "14.0.7",
-    "minimatch": "11.0.13",
+    "glob": "14.0.9",
+    "minimatch": "11.0.25",
     "tinypool": "2.2.0"
   }
 }

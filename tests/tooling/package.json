@@ -20,8 +20,8 @@
     "vitest": "5.1.2"
   },
   "overrides": {
-    "glob": "14.0.9",
-    "minimatch": "11.0.25"
+    "glob": "15.0.21",
+    "minimatch": "11.0.33"
   },
   "scripts": {
     "lint": "node ../../scripts/js-tooling.mjs lint",
